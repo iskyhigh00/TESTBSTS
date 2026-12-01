@@ -159,6 +159,8 @@ fun ActaApp(vm: MonitorViewModel) {
     var showCambios by remember { mutableStateOf(false) }
     var showIfaz by remember { mutableStateOf(false) }
     var ifazSel by remember { mutableStateOf<Int?>(null) }
+    var showModo by remember { mutableStateOf(false) }
+    var modoSel by remember { mutableStateOf<Int?>(null) }
     val ifaz by vm.ifaz.collectAsStateWithLifecycle()
     var filtroLista by remember { mutableStateOf("") }
     var soloRevisar by remember { mutableStateOf(false) }
@@ -729,6 +731,10 @@ fun ActaApp(vm: MonitorViewModel) {
                     },
                     puedeCambiar = acceso.puede(cl.reabill.monitor.Proc.INTERFAZ) && vm.interfacesPermitidas().isNotEmpty()
                 )
+
+                val modo by vm.modo.collectAsStateWithLifecycle()
+                if (connected && modo.soportada) ModoSection(modo, onChange = { modoSel = null; showModo = true }, puedeCambiar = acceso.puede(cl.reabill.monitor.Proc.INTERFAZ))
+                if (showModo) ModoDialog(vm, modo, status.serial, modoSel, onSel = { modoSel = it }, onClose = { showModo = false })
 
                 AccountingSection(
                     acc = accounting, history = history, phase = phase, connected = connected,

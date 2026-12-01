@@ -97,8 +97,8 @@ android {
         applicationId = "cl.reabill.monitor"
         minSdk = 26
         targetSdk = 35
-        versionCode = 264
-        versionName = "3.2.0"
+        versionCode = 265
+        versionName = "3.2.1"
 
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
 

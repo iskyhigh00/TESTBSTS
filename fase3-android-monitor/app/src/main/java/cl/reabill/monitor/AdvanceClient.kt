@@ -198,6 +198,27 @@ class AdvanceClient(private val usb: UsbSerialManager) : ValidatorClient {
         return true to "verificado"
     }
 
+    fun readModo(): Pair<Int?, String> {
+        val b = readConfigBlock(robusto = false) ?: return null to "sin respuesta al leer la configuración"
+        val v = ModoEncendido.leer(b) ?: return null to "este equipo usa un bloque de configuración de ${b.size} bytes: el modo de encendido solo está probado con el de ${Interfaz.BLOQUE}"
+        return v to ""
+    }
+
+    fun writeModo(valor: Int): Pair<Boolean, String> {
+        if (valor !in ModoEncendido.VALORES) return false to "modo de encendido desconocido: $valor"
+        val antes = readConfigBlock() ?: return false to "No se pudo leer la configuración: no se escribió nada."
+        if (antes.size != Interfaz.BLOQUE) return false to "Este equipo usa un bloque de configuración de ${antes.size} bytes: el modo de encendido solo está probado con el de ${Interfaz.BLOQUE}. No se escribió nada."
+        val nuevo = ModoEncendido.ponerEnBloque(antes, valor)
+        val (ack, notas) = exchange(0x24, nuevo) { it.size == 10 && (it[2].toInt() and 0x7F) == 0x24 }
+        if (ack == null) return false to "El equipo no confirmó la escritura. $notas".trim()
+        if (!esperarLibre(25_000)) return false to "El equipo sigue guardando la configuración después de 25 s: vuelve a leer el modo más tarde."
+        val despues = readConfigBlock() ?: return false to "Escritura confirmada, pero no se pudo releer para verificar."
+        val leido = ModoEncendido.leer(despues)
+        if (leido != valor) return false to "Quedó en ${ModoEncendido.nombre(leido)}, no en ${ModoEncendido.nombre(valor)}."
+        if (!ModoEncendido.soloCambioEsperado(antes, despues, valor)) return false to "El modo cambió, pero otros bytes de la configuración también: revisa el equipo."
+        return true to "verificado"
+    }
+
     private fun esperarLibre(maxMs: Long): Boolean {
         val t0 = System.nanoTime()
         while ((System.nanoTime() - t0) / 1_000_000 < maxMs) {

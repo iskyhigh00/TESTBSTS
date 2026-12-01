@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.2.1" to listOf(
+            "Nuevo: «Modo de encendido» (A, B, C o D) del SC Advance: se lee al conectar y el admin lo puede cambiar desde la pantalla principal. Se escribe en la configuración del equipo y se verifica releyéndola (solo con el bloque de 544 bytes, como la interfaz).",
+        ),
         "3.2.0" to listOf(
             "Diagnóstico automático: al conectar un SC Advance se hace solo (una vez por billetero al día), con barra de avance estimada y botón Cancelar. Si algo sale mal, la app te dice que saques el billetero del cashbox, esperes 5 segundos y lo vuelvas a poner.",
             "Los diagnósticos (sensor, umbral y valores A/C/E/F junto a la aceptación) se suben solos a la nube, y el admin los baja en un CSV desde Ajustes para buscar patrones.",

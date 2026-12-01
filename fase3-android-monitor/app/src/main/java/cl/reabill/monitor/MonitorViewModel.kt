@@ -249,6 +249,44 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val _ifaz = MutableStateFlow(IfazUi())
     val ifaz: StateFlow<IfazUi> = _ifaz
 
+    data class ModoUi(val soportada: Boolean = false, val valor: Int? = null, val trabajando: Boolean = false, val mensaje: String = "")
+    private val _modo = MutableStateFlow(ModoUi())
+    val modo: StateFlow<ModoUi> = _modo
+
+    private fun leerModo(client: ValidatorClient) {
+        val b = (client as? AdvanceClient)?.lastConfigBlock
+        _modo.value = if (b != null && b.size == Interfaz.BLOQUE) ModoUi(soportada = true, valor = ModoEncendido.leer(b)) else ModoUi()
+    }
+
+    fun cambiarModo(valor: Int) {
+        if (!puede(Proc.INTERFAZ)) { addLog("Cambiar el modo de encendido es del admin."); return }
+        val client = mei as? AdvanceClient ?: run { addLog("Conecta un SC Advance primero."); return }
+        if (valor !in ModoEncendido.VALORES) return
+        val st = _status.value
+        if (st.serial.isBlank() || st.serial == "—") { addLog("Sin número de serie: no se cambia el modo de encendido."); return }
+        if (!beginOp()) { ocupado(); return }
+        val antes = _modo.value.valor
+        _modo.value = _modo.value.copy(trabajando = true, mensaje = "Guardando en el equipo (unos 7 s)…")
+        viewModelScope.launch {
+            try {
+                addLog("Cambiar modo de encendido — serie ${st.serial}, modelo ${st.model}, firmware ${st.firmwareApp}, bill-set ${st.billSet}: ${ModoEncendido.nombre(antes)} → ${ModoEncendido.nombre(valor)}")
+                val (ok, det) = withContext(Dispatchers.IO) { client.writeModo(valor) }
+                if (ok) {
+                    addLog("Modo de encendido cambiado y verificado: ${ModoEncendido.nombre(valor)}.")
+                    _modo.value = ModoUi(soportada = true, valor = valor, mensaje = "Modo de encendido cambiado a ${ModoEncendido.nombre(valor)}. Si no ves el efecto, apaga y enciende el billetero.")
+                } else {
+                    addLog("No se cambió el modo de encendido: $det")
+                    val (real, _) = withContext(Dispatchers.IO) { client.readModo() }
+                    addLog("Modo de encendido actual del equipo: ${ModoEncendido.nombre(real)}")
+                    _modo.value = ModoUi(soportada = true, valor = real, mensaje = "No se cambió: $det")
+                }
+            } catch (e: Exception) {
+                addLog("Cambio de modo de encendido interrumpido: ${e.message}")
+                _modo.value = _modo.value.copy(trabajando = false, mensaje = "Interrumpido: ${e.message}")
+            } finally { endOp(); sincronizarPronto() }
+        }
+    }
+
     private suspend fun leerInterfaz(client: ValidatorClient, serie: String) {
         if (!client.supportsInterface) { _ifaz.value = IfazUi(); return }
         val (v, det) = withContext(Dispatchers.IO) { client.readInterface() }
@@ -850,6 +888,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private fun readAll() {
         val client = mei ?: return
         _ifaz.value = IfazUi()
+        _modo.value = ModoUi()
         _falla.value = ""
         opRunning = true
         viewModelScope.launch {
@@ -877,6 +916,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
                 if (setRaw.isNotEmpty()) addLog("Crudo de lectura: $setRaw")
                 if (!DemoClient.isDemoSerial(id.serial)) mdaStore.setInfo(id.serial, id.model, app, set)
                 try { leerInterfaz(client, id.serial) } catch (e: Exception) { addLog("Interfaz: error al leer (${e.message})") }
+                try { leerModo(client) } catch (e: Exception) { addLog("Modo de encendido: error al leer (${e.message})") }
                 try { registrarCambios(client, id.serial, app, set) } catch (e: Exception) { addLog("Cambios del billetero: error (${e.message})") }
                 try { leerEstado(client) } catch (e: Exception) { addLog("Estado del billetero: error (${e.message})") }
 

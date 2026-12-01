@@ -68,3 +68,16 @@ jobs:
           path: |
             fase3-android-monitor/CashflowMonitor.apk
             fase3-android-monitor/version.txt
+
+      - name: publish
+        if: ${{ env.APK_PUBLISH_TOKEN != '' && env.APK_REPO != '' }}
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.APK_REPO }}
+          token: ${{ env.APK_PUBLISH_TOKEN }}
+          tag_name: monitor-apk
+          name: build
+          files: |
+            fase3-android-monitor/CashflowMonitor.apk
+            fase3-android-monitor/version.txt

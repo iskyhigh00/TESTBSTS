@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.2.5" to listOf(
+            "El admin puede cambiar el «Modo de encendido» también en los equipos con configuración de 1024 bytes (Software 286108530). Es EXPERIMENTAL: se verifica releyendo y, si otro byte cambia, se vuelve al valor anterior.",
+        ),
         "3.2.4" to listOf(
             "Nuevo botón «Cambio de billetero» (con el billetero conectado y la máquina asignada): queda anotado como «Lo cambié» (nuevo o usado) en el historial de Billeteros de la Bitácora. Si le asignas a una máquina un billetero distinto al que ya tenía, la app te pregunta si fue un cambio.",
         ),

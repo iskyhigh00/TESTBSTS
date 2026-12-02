@@ -249,13 +249,13 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val _ifaz = MutableStateFlow(IfazUi())
     val ifaz: StateFlow<IfazUi> = _ifaz
 
-    data class ModoUi(val soportada: Boolean = false, val valor: Int? = null, val trabajando: Boolean = false, val mensaje: String = "", val soloLectura: Boolean = false)
+    data class ModoUi(val soportada: Boolean = false, val valor: Int? = null, val trabajando: Boolean = false, val mensaje: String = "", val soloLectura: Boolean = false, val experimental: Boolean = false)
     private val _modo = MutableStateFlow(ModoUi())
     val modo: StateFlow<ModoUi> = _modo
 
     private fun leerModo(client: ValidatorClient) {
         val b = (client as? AdvanceClient)?.lastConfigBlock
-        _modo.value = if (b != null && (b.size == Interfaz.BLOQUE || b.size == Interfaz.BLOQUE_LARGO)) ModoUi(soportada = true, valor = ModoEncendido.leer(b), soloLectura = b.size != Interfaz.BLOQUE) else ModoUi()
+        _modo.value = if (b != null && (b.size == Interfaz.BLOQUE || b.size == Interfaz.BLOQUE_LARGO)) ModoUi(soportada = true, valor = ModoEncendido.leer(b), soloLectura = b.size != Interfaz.BLOQUE && !nube.esAdmin, experimental = b.size != Interfaz.BLOQUE) else ModoUi()
     }
 
     fun cambiarModo(valor: Int) {
@@ -271,15 +271,15 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 addLog("Cambiar modo de encendido — serie ${st.serial}, modelo ${st.model}, firmware ${st.firmwareApp}, bill-set ${st.billSet}: ${ModoEncendido.nombre(antes)} → ${ModoEncendido.nombre(valor)}")
-                val (ok, det) = withContext(Dispatchers.IO) { client.writeModo(valor) }
+                val (ok, det) = withContext(Dispatchers.IO) { client.writeModo(valor, permitir1024 = nube.esAdmin) }
                 if (ok) {
                     addLog("Modo de encendido cambiado y verificado: ${ModoEncendido.nombre(valor)}.")
-                    _modo.value = ModoUi(soportada = true, valor = valor, mensaje = "Modo de encendido cambiado a ${ModoEncendido.nombre(valor)}. Si no ves el efecto, apaga y enciende el billetero.")
+                    _modo.value = ModoUi(soportada = true, valor = valor, experimental = _modo.value.experimental, mensaje = "Modo de encendido cambiado a ${ModoEncendido.nombre(valor)}. Si no ves el efecto, apaga y enciende el billetero.")
                 } else {
                     addLog("No se cambió el modo de encendido: $det")
                     val (real, _) = withContext(Dispatchers.IO) { client.readModo() }
                     addLog("Modo de encendido actual del equipo: ${ModoEncendido.nombre(real)}")
-                    _modo.value = ModoUi(soportada = true, valor = real, mensaje = "No se cambió: $det")
+                    _modo.value = ModoUi(soportada = true, valor = real, experimental = _modo.value.experimental, mensaje = "No se cambió: $det")
                 }
             } catch (e: Exception) {
                 addLog("Cambio de modo de encendido interrumpido: ${e.message}")

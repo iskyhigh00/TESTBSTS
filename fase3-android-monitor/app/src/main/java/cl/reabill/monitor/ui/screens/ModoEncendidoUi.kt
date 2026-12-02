@@ -36,6 +36,7 @@ internal fun ModoSection(u: MonitorViewModel.ModoUi, onChange: () -> Unit, puede
             Text(ModoEncendido.nombre(u.valor), style = ActaType.Cell, modifier = Modifier.alignByBaseline())
         }
         if (u.soloLectura) Text("Solo lectura: este equipo usa el bloque de configuración de 1024 bytes y el cambio aún no está probado.", style = ActaType.Label, modifier = Modifier.padding(bottom = 6.dp))
+        else if (u.experimental) Text("Cambio EXPERIMENTAL (admin): este equipo usa el bloque de 1024 bytes y STS no se ha capturado escribiéndolo. Se verifica y, si algo más cambia, se vuelve al valor anterior.", style = ActaType.Label.copy(color = Acta.Error), modifier = Modifier.padding(bottom = 6.dp))
         if (u.mensaje.isNotEmpty()) Text(u.mensaje, style = ActaType.Label, modifier = Modifier.padding(bottom = 6.dp))
     }
 }
@@ -57,7 +58,7 @@ internal fun ModoDialog(vm: MonitorViewModel, u: MonitorViewModel.ModoUi, serie:
                     }
                 }
                 Text(
-                    "Escribe el modo de encendido en la configuración del equipo y lo verifica releyéndola. Tarda unos 7 s; no desconectes el billetero. Si no ves el efecto, apaga y enciende el billetero.",
+                    (if (u.experimental) "EXPERIMENTAL: bloque de 1024 bytes sin captura de STS. " else "") + "Escribe el modo de encendido en la configuración del equipo y lo verifica releyéndola. Tarda unos 7 s; no desconectes el billetero. Si no ves el efecto, apaga y enciende el billetero.",
                     style = ActaType.Body.copy(color = Acta.Error, fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 12.dp)
                 )
             }

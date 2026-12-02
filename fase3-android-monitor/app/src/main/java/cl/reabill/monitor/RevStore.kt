@@ -69,6 +69,14 @@ class RevStore(context: Context) {
         return true
     }
 
+    fun cambio(mda: String, quien: String, usado: Boolean, firmware: String, modelo: String, serie: String, serieAnt: String, ahora: Long = System.currentTimeMillis()) {
+        if (valor(mda) == null) put(mda, JSONObject().put("tipo", "revision").put("estado", "pendiente").put("mda", mda), ahora - 1)
+        revisar(mda, RevDatos(quien, true, usado, false, false, false, false, firmware, modelo), ahora)
+        val v = valor(mda) ?: return
+        v.put("serie", serie).put("serie_ant", serieAnt).put("origen", "billmon-cambio")
+        put(mda, v, ts(mda))
+    }
+
     fun quien(): String = prefs.getString("quien", "") ?: ""
     fun setQuien(q: String) { prefs.edit().putString("quien", q.trim().take(40)).apply() }
 }

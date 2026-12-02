@@ -695,6 +695,46 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     val weekly: StateFlow<WeeklyData?> = _weekly
     private var weeklySample = false
 
+    class CambioUi(val mda: String, val serieNueva: String, val modeloNuevo: String, val fwNuevo: String, val serieAnt: String?, val modeloAnt: String, val fwAnt: String)
+    private val _cambio = MutableStateFlow<CambioUi?>(null)
+    val cambio: StateFlow<CambioUi?> = _cambio
+
+    private fun armarCambio(mda: String, serie: String): CambioUi {
+        fun fw3(b: String?) = Regex("\\d{9}").find(b.orEmpty())?.value?.takeLast(3).orEmpty()
+        val st = _status.value
+        val otras = mdaStore.all().filter { it.value == mda && it.key != serie }.keys
+        val ant = otras.mapNotNull { s -> mdaStore.info(s)?.let { s to it } }.maxByOrNull { it.second.ts }?.first ?: otras.firstOrNull()
+        val iN = mdaStore.info(serie); val iA = ant?.let { mdaStore.info(it) }
+        return CambioUi(
+            mda, serie, st.model.takeIf { it.isNotBlank() && it != "—" } ?: iN?.modelo.orEmpty(), fw3(st.billSet.takeIf { it.isNotBlank() && it != "—" } ?: iN?.billSet),
+            ant, iA?.modelo.orEmpty(), fw3(iA?.billSet)
+        )
+    }
+
+    fun abrirCambio() {
+        val serie = _status.value.serial
+        val mda = mdaStore.mda(serie)
+        if (serie.isBlank() || serie == "—" || mda.isNullOrBlank()) { addLog("Asigna primero el N° de máquina para registrar un cambio de billetero."); return }
+        _cambio.value = armarCambio(mda, serie)
+    }
+
+    fun cerrarCambio() { _cambio.value = null }
+
+    fun registrarCambio(usado: Boolean) {
+        val c = _cambio.value ?: return
+        if (!sesionOperativa()) return
+        val quien = nube.nombre ?: nube.email
+        mdaStore.all().filter { it.value == c.mda && it.key != c.serieNueva }.keys.forEach { mdaStore.setMda(it, null) }
+        _mdaMap.value = mdaStore.all()
+        val tipo = detectadoDe(c.mda)?.tipo.orEmpty()
+        revStore.cambio(c.mda, quien, usado, c.fwNuevo, tipo, c.serieNueva, c.serieAnt.orEmpty())
+        revStore.setQuien(quien)
+        _revPend.value = revStore.pendientes()
+        addLog("Cambio de billetero en MDA ${c.mda}: ${c.serieAnt ?: "sin billetero anterior"} → ${c.serieNueva} (${if (usado) "usado" else "nuevo"}).")
+        _cambio.value = null
+        sincronizarPronto()
+    }
+
     fun setMda(texto: String) {
         if (!exigir(Proc.LEER)) return
         val serie = _status.value.serial
@@ -704,6 +744,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         mdaStore.setMda(serie, n)
         _mdaMap.value = mdaStore.all()
         addLog(if (n == null) "N° de máquina quitado." else "N° de máquina guardado: $n (serie $serie).")
+        if (n != null && mdaStore.all().any { it.value == n && it.key != serie }) _cambio.value = armarCambio(n, serie)
         sincronizarPronto()
     }
 

@@ -710,6 +710,10 @@ fun ActaApp(vm: MonitorViewModel) {
                             enabled = !busy && acceso.puede(cl.reabill.monitor.Proc.LEER), modifier = Modifier.weight(1f)
                         )
                     }
+                    if (connected && mdaActual != null) ActaButton(
+                        "Cambio de billetero", onClick = { vm.abrirCambio() }, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                    )
                     ActaButton(
                         "Máquinas", onClick = { filtroLista = ""; soloRevisar = false; vm.clearOcr(); showLista = true },
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
@@ -734,6 +738,8 @@ fun ActaApp(vm: MonitorViewModel) {
 
                 val modo by vm.modo.collectAsStateWithLifecycle()
                 if (connected && modo.soportada) ModoSection(modo, onChange = { modoSel = null; showModo = true }, puedeCambiar = acceso.puede(cl.reabill.monitor.Proc.INTERFAZ))
+                val cambio by vm.cambio.collectAsStateWithLifecycle()
+                cambio?.let { CambioBilleteroDialog(vm, it) }
                 if (showModo) ModoDialog(vm, modo, status.serial, modoSel, onSel = { modoSel = it }, onClose = { showModo = false })
 
                 AccountingSection(

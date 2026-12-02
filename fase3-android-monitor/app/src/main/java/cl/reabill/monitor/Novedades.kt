@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.2.4" to listOf(
+            "Nuevo botón «Cambio de billetero» (con el billetero conectado y la máquina asignada): queda anotado como «Lo cambié» (nuevo o usado) en el historial de Billeteros de la Bitácora. Si le asignas a una máquina un billetero distinto al que ya tenía, la app te pregunta si fue un cambio.",
+        ),
         "3.2.3" to listOf(
             "El «Modo de encendido» también se muestra en los equipos con el programa 286108530 (configuración de 1024 bytes), solo para leer: el cambio aún está probado solo con el bloque de 544 bytes.",
         ),

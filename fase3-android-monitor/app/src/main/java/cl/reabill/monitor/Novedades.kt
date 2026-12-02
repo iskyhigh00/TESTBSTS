@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.2.2" to listOf(
+            "Revisar MDA: si el billetero estuvo conectado, el modelo y el bill-set salen solos (de la lectura del equipo) y ya no se preguntan; queda un botón «Corregir» por si hay que cambiarlos. El bill-set se envía siempre a la Bitácora.",
+        ),
         "3.2.1" to listOf(
             "Nuevo: «Modo de encendido» (A, B, C o D) del SC Advance: se lee al conectar y el admin lo puede cambiar desde la pantalla principal. Se escribe en la configuración del equipo y se verifica releyéndola (solo con el bloque de 544 bytes, como la interfaz).",
         ),

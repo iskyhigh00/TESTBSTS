@@ -48,9 +48,11 @@ internal fun RevisarDialog(vm: MonitorViewModel, mda: String, rev: Rev?, onClose
     var limpiaste by remember(mda) { mutableStateOf(false) }
     var variant by remember(mda) { mutableStateOf(false) }
     var pieza by remember(mda) { mutableStateOf(false) }
-    var firmware by remember(mda) { mutableStateOf("") }
+    val det = remember(mda) { vm.detectadoDe(mda) }
+    var firmware by remember(mda) { mutableStateOf(det?.fw.orEmpty()) }
+    var corregir by remember(mda) { mutableStateOf(det == null || det.tipo.isEmpty()) }
 
-    var modelo by remember(mda) { mutableStateOf(rev?.modeloLista?.ifEmpty { null } ?: vm.modeloDetectado(mda)) }
+    var modelo by remember(mda) { mutableStateOf(det?.tipo?.ifEmpty { null } ?: rev?.modeloLista?.ifEmpty { null } ?: vm.modeloDetectado(mda)) }
     var quien by remember(mda) { mutableStateOf(vm.quienRevisa()) }
     AlertDialog(
         onDismissRequest = onClose,
@@ -73,12 +75,21 @@ internal fun RevisarDialog(vm: MonitorViewModel, mda: String, rev: Rev?, onClose
                     ActaChip("Actualicé el bill-set", variant, { variant = !variant })
                     ActaChip("Cambié una pieza", pieza, { pieza = !pieza })
                 }
-                Text("Modelo", style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    ActaChip("Cashflow", modelo == "Cashflow", { modelo = if (modelo == "Cashflow") "" else "Cashflow" })
-                    ActaChip("Advance", modelo == "Advance", { modelo = if (modelo == "Advance") "" else "Advance" })
+                if (det != null) {
+                    Text(
+                        "Billetero conectado: serie ${det.serie} · ${det.modelo}" + (if (det.tipo.isNotEmpty()) " (${det.tipo})" else "") + (if (det.fw.isNotEmpty()) " · bill-set ${det.fw}" else ""),
+                        style = ActaType.Label, modifier = Modifier.padding(top = 14.dp)
+                    )
+                    ActaChip("Corregir modelo y bill-set", corregir, { corregir = !corregir }, Modifier.padding(top = 6.dp))
                 }
-                if (cambiado || variant) OutlinedTextField(
+                if (corregir) {
+                    Text("Modelo", style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        ActaChip("Cashflow", modelo == "Cashflow", { modelo = if (modelo == "Cashflow") "" else "Cashflow" })
+                        ActaChip("Advance", modelo == "Advance", { modelo = if (modelo == "Advance") "" else "Advance" })
+                    }
+                }
+                if ((cambiado || variant) && (corregir || firmware.isEmpty())) OutlinedTextField(
                     value = firmware, onValueChange = { firmware = it.take(30); if (Regex("^\\s*255(\\D|$)").containsMatchIn(it)) modelo = "Cashflow" },
                     singleLine = true, label = { Text("Bill-set (255 / 403)") }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
                 )
@@ -93,7 +104,7 @@ internal fun RevisarDialog(vm: MonitorViewModel, mda: String, rev: Rev?, onClose
             ActaButton(
                 "Guardar", filled = true, enabled = quien.isNotBlank(), height = 44.dp, modifier = Modifier.widthIn(min = 110.dp),
                 onClick = {
-                    val fw = if (cambiado || variant) firmware else ""
+                    val fw = firmware
                     vm.revisarBilletero(mda, RevDatos(quien, cambiado, usado, calibraste, limpiaste, variant, pieza, fw, modelo)); onClose()
                 }
             )

@@ -408,7 +408,24 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     fun nombreUsuario(): String? = nube.nombre
     fun quienRevisa(): String = nube.nombre ?: nube.email.takeIf { it.isNotEmpty() } ?: revStore.quien()
 
+    class Detectado(val serie: String, val modelo: String, val tipo: String, val fw: String)
+
+    fun detectadoDe(mda: String): Detectado? {
+        val par = mdaStore.all().entries.filter { it.value == mda }.mapNotNull { e -> mdaStore.info(e.key)?.let { e.key to it } }.maxByOrNull { it.second.ts } ?: return null
+        val i = par.second
+        val m = i.modelo.trim().uppercase()
+        val fw = Regex("\\d{9}").find(i.billSet)?.value?.takeLast(3).orEmpty()
+        val tipo = when {
+            fw == "255" -> "Cashflow"
+            m.startsWith("SCN") -> "Advance"
+            Regex("^SC\\d").containsMatchIn(m) -> "Cashflow"
+            else -> ""
+        }
+        return Detectado(par.first, i.modelo, tipo, fw)
+    }
+
     fun modeloDetectado(mda: String): String {
+        detectadoDe(mda)?.tipo?.takeIf { it.isNotEmpty() }?.let { return it }
         val serie = mdaStore.all().entries.firstOrNull { it.value == mda }?.key ?: return ""
         return if (mdaStore.ifaz(serie) != null) "Advance" else ""
     }

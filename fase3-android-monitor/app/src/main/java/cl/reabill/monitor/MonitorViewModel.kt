@@ -249,19 +249,20 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val _ifaz = MutableStateFlow(IfazUi())
     val ifaz: StateFlow<IfazUi> = _ifaz
 
-    data class ModoUi(val soportada: Boolean = false, val valor: Int? = null, val trabajando: Boolean = false, val mensaje: String = "")
+    data class ModoUi(val soportada: Boolean = false, val valor: Int? = null, val trabajando: Boolean = false, val mensaje: String = "", val soloLectura: Boolean = false)
     private val _modo = MutableStateFlow(ModoUi())
     val modo: StateFlow<ModoUi> = _modo
 
     private fun leerModo(client: ValidatorClient) {
         val b = (client as? AdvanceClient)?.lastConfigBlock
-        _modo.value = if (b != null && b.size == Interfaz.BLOQUE) ModoUi(soportada = true, valor = ModoEncendido.leer(b)) else ModoUi()
+        _modo.value = if (b != null && (b.size == Interfaz.BLOQUE || b.size == Interfaz.BLOQUE_LARGO)) ModoUi(soportada = true, valor = ModoEncendido.leer(b), soloLectura = b.size != Interfaz.BLOQUE) else ModoUi()
     }
 
     fun cambiarModo(valor: Int) {
         if (!puede(Proc.INTERFAZ)) { addLog("Cambiar el modo de encendido es del admin."); return }
         val client = mei as? AdvanceClient ?: run { addLog("Conecta un SC Advance primero."); return }
         if (valor !in ModoEncendido.VALORES) return
+        if (_modo.value.soloLectura) { addLog("Este equipo usa el bloque de configuración de 1024 bytes: el cambio del modo de encendido aún no está probado."); return }
         val st = _status.value
         if (st.serial.isBlank() || st.serial == "—") { addLog("Sin número de serie: no se cambia el modo de encendido."); return }
         if (!beginOp()) { ocupado(); return }

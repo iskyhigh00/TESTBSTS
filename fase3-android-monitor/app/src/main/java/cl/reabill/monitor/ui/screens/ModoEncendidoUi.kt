@@ -24,7 +24,7 @@ import cl.reabill.monitor.ui.theme.ActaType
 @Composable
 internal fun ModoSection(u: MonitorViewModel.ModoUi, onChange: () -> Unit, puedeCambiar: Boolean = true) {
     SectionHeader("Modo de encendido") {
-        if (puedeCambiar) ActaButton(
+        if (puedeCambiar && !u.soloLectura) ActaButton(
             if (u.trabajando) "Cambiando…" else "Cambiar", onClick = onChange,
             enabled = !u.trabajando && u.valor != null, height = 36.dp,
             modifier = Modifier.padding(vertical = 5.dp).widthIn(min = 96.dp)
@@ -35,6 +35,7 @@ internal fun ModoSection(u: MonitorViewModel.ModoUi, onChange: () -> Unit, puede
             Text("Actual", style = ActaType.Body, modifier = Modifier.weight(1f).alignByBaseline())
             Text(ModoEncendido.nombre(u.valor), style = ActaType.Cell, modifier = Modifier.alignByBaseline())
         }
+        if (u.soloLectura) Text("Solo lectura: este equipo usa el bloque de configuración de 1024 bytes y el cambio aún no está probado.", style = ActaType.Label, modifier = Modifier.padding(bottom = 6.dp))
         if (u.mensaje.isNotEmpty()) Text(u.mensaje, style = ActaType.Label, modifier = Modifier.padding(bottom = 6.dp))
     }
 }

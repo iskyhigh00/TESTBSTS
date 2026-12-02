@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.2.3" to listOf(
+            "El «Modo de encendido» también se muestra en los equipos con el programa 286108530 (configuración de 1024 bytes), solo para leer: el cambio aún está probado solo con el bloque de 544 bytes.",
+        ),
         "3.2.2" to listOf(
             "Revisar MDA: si el billetero estuvo conectado, el modelo y el bill-set salen solos (de la lectura del equipo) y ya no se preguntan; queda un botón «Corregir» por si hay que cambiarlos. El bill-set se envía siempre a la Bitácora.",
         ),

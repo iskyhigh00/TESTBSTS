@@ -9,7 +9,7 @@ object ModoEncendido {
     fun nombre(v: Int?): String = if (v == null) "—" else if (v in VALORES) v.toChar().toString() else "Desconocido ($v)"
 
     fun leer(bloque: ByteArray?): Int? =
-        if (bloque != null && bloque.size == Interfaz.BLOQUE) bloque[OFFSET].toInt() and 0xFF else null
+        if (bloque != null && (bloque.size == Interfaz.BLOQUE || bloque.size == Interfaz.BLOQUE_LARGO)) bloque[OFFSET].toInt() and 0xFF else null
 
     fun ponerEnBloque(bloque: ByteArray, valor: Int): ByteArray {
         require(bloque.size == Interfaz.BLOQUE) { "el bloque de configuración debe tener ${Interfaz.BLOQUE} bytes" }

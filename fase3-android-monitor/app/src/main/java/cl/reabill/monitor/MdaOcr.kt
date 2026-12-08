@@ -17,4 +17,17 @@ object MdaOcr {
         }
         return (seis + otros).distinct().take(5)
     }
+
+    fun completos(lineas: List<Pair<String, Int>>): List<String> {
+        val out = LinkedHashSet<String>()
+        lineas.sortedByDescending { it.second }.forEach { (texto, _) ->
+            if (PERMITIDAS.replace(texto, " ").any { it.isLetter() }) return@forEach
+            val limpio = texto.replace(Regex("(?<=\\d) (?=\\d)"), "")
+            Regex("(?<!\\d)\\d{6}(?!\\d)").findAll(limpio).forEach { m -> if (Mda.valido(m.value)) out.add(m.value) }
+        }
+        return out.toList()
+    }
+
+    fun decidir(candidatos: List<String>, previo: List<String>?, enCatalogo: (String) -> Boolean): String? =
+        candidatos.firstOrNull(enCatalogo) ?: previo?.let { p -> candidatos.firstOrNull { it in p } }
 }

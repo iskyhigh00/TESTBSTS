@@ -806,6 +806,13 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearOcr() { _ocr.update { OcrUi(id = it.id) } }
 
+    fun ocrVisor(n: String?, mensaje: String = "") {
+        if (n != null) addLog("Número leído con la cámara: $n")
+        _ocr.update { OcrUi(candidates = if (n == null) emptyList() else listOf(n), message = if (n == null) mensaje else "", id = it.id + 1) }
+    }
+
+    fun existeMaquina(mda: String): Boolean = nube.maquinas.cantidad() > 0 && nube.maquinas.de(mda) != null
+
     fun recognizeMda(uri: android.net.Uri, test: Boolean = false) {
         if (cambiandoCuenta) return
         _ocr.update { OcrUi(running = true, message = "Leyendo la foto…", id = it.id, test = test) }

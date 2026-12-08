@@ -235,13 +235,20 @@ fun ActaApp(vm: MonitorViewModel) {
     val printUi by vm.print.collectAsStateWithLifecycle()
     val labelPrefs by vm.labelPrefs.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
-    val lanzarFoto = {
-        buscandoFoto = false
+    val lanzarFotoNativa = {
         val dir = java.io.File(ctx.cacheDir, "fotos").apply { mkdirs() }
         val f = java.io.File(dir, "mda.jpg").apply { delete(); createNewFile() }
         val u = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", f)
         fotoUri = u
         takePhoto.launch(u)
+    }
+    var showVisor by remember { mutableStateOf(false) }
+    val permCamara = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) showVisor = true else { buscandoFoto = false; vm.ocrVisor(null, "Sin permiso de cámara: escribe el número a mano.") }
+    }
+    val lanzarFoto = {
+        buscandoFoto = false
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) showVisor = true else permCamara.launch(Manifest.permission.CAMERA)
     }
 
     val askBt = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -766,6 +773,13 @@ fun ActaApp(vm: MonitorViewModel) {
             )
         }
 
+        if (showVisor) VisorMda(
+            enCatalogo = { vm.existeMaquina(it) },
+            onHallado = { showVisor = false; vm.ocrVisor(it) },
+            onSinResultado = { showVisor = false; buscandoFoto = false; vm.ocrVisor(null, "No pude leer un número. Acércate más al sticker o escríbelo a mano.") },
+            onFallo = { showVisor = false; lanzarFotoNativa() },
+            onCerrar = { showVisor = false; buscandoFoto = false; vm.clearOcr() }
+        )
         revisando?.let { m -> RevisarDialog(vm, m, revPend.firstOrNull { it.mda == m }, onClose = { revisando = null }) }
         if (showEtq) EtiquetasDialog(vm, onClose = { showEtq = false })
         if (showLabel) LabelSheet(vm, onClose = { showLabel = false })

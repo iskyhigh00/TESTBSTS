@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.3.0" to listOf(
+            "La cámara para leer el N° de máquina ahora es un visor en vivo (como en la Bitácora): se abre, lee sola cada instante y se cierra cuando encuentra un N° de máquina. Tiene zoom (pellizco o − / +) y linterna.",
+        ),
         "3.2.5" to listOf(
             "El admin puede cambiar el «Modo de encendido» también en los equipos con configuración de 1024 bytes (Software 286108530). Es EXPERIMENTAL: se verifica releyendo y, si otro byte cambia, se vuelve al valor anterior.",
         ),

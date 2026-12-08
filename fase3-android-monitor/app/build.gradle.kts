@@ -97,8 +97,8 @@ android {
         applicationId = "cl.reabill.monitor"
         minSdk = 26
         targetSdk = 35
-        versionCode = 269
-        versionName = "3.2.5"
+        versionCode = 270
+        versionName = "3.3.0"
 
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
 
@@ -166,4 +166,10 @@ dependencies {
     implementation("com.github.mik3y:usb-serial-for-android:3.8.1")
 
     implementation("com.google.mlkit:text-recognition:16.0.1")
+
+    val camerax = "1.3.4"
+    implementation("androidx.camera:camera-core:$camerax")
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
 }

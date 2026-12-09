@@ -777,34 +777,6 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val _ocr = MutableStateFlow(OcrUi())
     val ocr: StateFlow<OcrUi> = _ocr
 
-    private class Res(val cands: List<String>?, val raw: String, val photo: android.graphics.Bitmap?, val boxes: Map<String, android.graphics.RectF>)
-
-    private fun cargarFoto(uri: android.net.Uri): android.graphics.Bitmap {
-        val cr = getApplication<Application>().contentResolver
-        fun abrir() = cr.openInputStream(uri) ?: throw IllegalStateException("No se pudo abrir la foto")
-        val b = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        abrir().use { android.graphics.BitmapFactory.decodeStream(it, null, b) }
-        var muestra = 1
-        while (maxOf(b.outWidth, b.outHeight) / muestra > 2400) muestra *= 2
-        val o = android.graphics.BitmapFactory.Options().apply { inSampleSize = muestra }
-        val bmp = abrir().use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
-            ?: throw IllegalStateException("Foto ilegible")
-        val grados = try {
-            abrir().use {
-                when (android.media.ExifInterface(it).getAttributeInt(
-                    android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
-                    android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                    android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                    android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                    else -> 0f
-                }
-            }
-        } catch (_: Exception) { 0f }
-        if (grados == 0f) return bmp
-        val m = android.graphics.Matrix().apply { postRotate(grados) }
-        return android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
-    }
-
     fun clearOcr() { _ocr.update { OcrUi(id = it.id) } }
 
     fun ocrVisor(n: String?, mensaje: String = "") {
@@ -819,28 +791,8 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         _ocr.update { OcrUi(running = true, message = "Leyendo la foto…", id = it.id, test = test) }
         viewModelScope.launch {
             val res = try {
-                withContext(Dispatchers.IO) {
-                    val bmp = cargarFoto(uri)
-                    val img = com.google.mlkit.vision.common.InputImage.fromBitmap(bmp, 0)
-                    val rec = com.google.mlkit.vision.text.TextRecognition.getClient(
-                        com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS)
-                    try {
-                        val t = com.google.android.gms.tasks.Tasks.await(rec.process(img))
-                        val ls = t.textBlocks.flatMap { b -> b.lines }
-                        val lineas = ls.map { l -> l.text to (l.boundingBox?.height() ?: 0) }
-                        val cands = MdaOcr.candidatos(lineas)
-                        val cajas = HashMap<String, android.graphics.RectF>()
-                        cands.forEach { c ->
-                            val l = ls.firstOrNull { l ->
-                                Regex("(?<!\\d)\\d{3,7}(?!\\d)").findAll(l.text.replace(Regex("(?<=\\d) (?=\\d)"), ""))
-                                    .any { m -> Mda.norm(m.value) == c } && l.boundingBox != null
-                            }
-                            l?.boundingBox?.let { cajas[c] = android.graphics.RectF(it) }
-                        }
-                        Res(cands, t.text, bmp, cajas)
-                    } finally { rec.close() }
-                }
-            } catch (e: Exception) { Res(null, e.message ?: e.javaClass.simpleName, null, emptyMap()) }
+                withContext(Dispatchers.IO) { LectorFoto.reconocer(getApplication<Application>().contentResolver, uri) }
+            } catch (e: Exception) { LectorFoto.Res(null, e.message ?: e.javaClass.simpleName, null, emptyMap()) }
             if (!test) try { java.io.File(getApplication<Application>().cacheDir, "fotos").deleteRecursively() } catch (e: Exception) { aviso("borrar fotos", e) }
             val cands = res.cands; val crudo = res.raw
             if (cands == null) {
@@ -1398,22 +1350,13 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun armarResumenCsv(): String {
-        fun c(s: String?) = "\"" + (s ?: "").replace("\"", "\"\"") + "\""
-        val sb = StringBuilder("\uFEFF")
-        sb.append("serie;MDA;maquina_modelo;maquina_juego;maquina_fabricante;maquina_posicion;billetero_modelo;aplicacion;bill_set;interfaz;aceptados;rechazados;aceptacion_pct;ultima_lectura\n")
         val series = (mdaStore.mdaSeries().map { it.removePrefix("mda:").removePrefix("mdats:") } + mdaStore.infoSeries())
             .toSortedSet().filter { it.isNotBlank() && it != "—" && !DemoClient.isDemoSerial(it) }
-        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
-        for (serie in series) {
-            val mda = mdaStore.mda(serie); val i = mdaStore.info(serie); val m = nube.maquinas.de(mda)
-            val l = store.history(serie).firstOrNull(); val ifz = mdaStore.ifaz(serie)?.ultima
-            sb.append(listOf(
-                c(serie), c(mda), c(m?.modelo), c(m?.juego), c(m?.fabricante), c(m?.posicion), c(i?.modelo), c(i?.firmware), c(i?.billSet),
-                c(if (ifz == null) "" else Interfaz.nombre(ifz)), l?.accepted?.toString() ?: "", l?.rejected?.toString() ?: "",
-                l?.let { "%.1f".format(java.util.Locale.US, it.rate) } ?: "", l?.let { fmt.format(java.util.Date(it.timestamp)) } ?: ""
-            ).joinToString(";")).append("\n")
-        }
-        return sb.toString()
+        return ResumenCsv.armar(
+            series, mda = { mdaStore.mda(it) }, info = { s -> mdaStore.info(s)?.let { ResumenCsv.FilaInfo(it.modelo, it.firmware, it.billSet) } },
+            maquina = { m -> nube.maquinas.de(m)?.let { ResumenCsv.FilaMaq(it.modelo, it.juego, it.fabricante, it.posicion) } },
+            ultima = { store.history(it).firstOrNull() }, interfaz = { mdaStore.ifaz(it)?.ultima }
+        )
     }
 
     private val _trazaNube = MutableStateFlow("")
@@ -1559,18 +1502,8 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private fun step(text: String, progress: Int = -1) =
         _flash.update { it.copy(step = text, progress = if (progress >= 0) progress else it.progress) }
 
-    private suspend fun awaitPermission(): Boolean =
-        suspendCancellableCoroutine { c -> usb.requestPermission { if (c.isActive) c.resume(it) } }
-
-    private suspend fun awaitReenum(old: String?, timeoutMs: Long): Boolean = withContext(Dispatchers.IO) {
-        val end = System.currentTimeMillis() + timeoutMs
-        var gone = false
-        while (System.currentTimeMillis() < end) {
-            val d = usb.findDevice()?.deviceName
-            if (d == null) gone = true else if (d != old || gone) return@withContext true
-            delay(150)
-        }
-        false
+    private val flasheo by lazy {
+        Flasheo(usb, { t, p -> step(t, p) }, { addLog(it) }, { mei = null; _connected.value = false }, { mei }, { _status.value.firmwareApp })
     }
 
     private fun deviceKind(): String = when (usb.productId()) {
@@ -1583,125 +1516,6 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         FirmwareFile.KIND_ADVANCE -> "SC Advance"
         FirmwareFile.KIND_SC83 -> "Cashflow SC83"
         else -> "desconocido"
-    }
-
-    private suspend fun runFlashAdvance(f: FirmwareFile, normal: Boolean): String? {
-        val io = Dispatchers.IO
-        if (normal) {
-            step("Pasando a modo descarga", 0)
-            val old = usb.openName()
-            val adv = mei as? AdvanceClient ?: return "El equipo no está conectado como SC Advance."
-            val e0 = withContext(io) { adv.beginDownload() }
-            if (e0 != null) return e0
-            usb.close(); mei = null
-            _connected.value = false
-            if (!awaitReenum(old, 20000)) return "El equipo no volvió en modo descarga (respuesta a 0A: ${adv.lastBeginResp.ifEmpty { "ninguna" }}). Tenía la aplicación ${_status.value.firmwareApp}."
-            delay(800)
-        } else {
-            usb.close(); mei = null
-            _connected.value = false
-        }
-        step("Abriendo conexión", 0)
-        if (!awaitPermission()) return "Permiso USB denegado."
-        withContext(io) { usb.open(); usb.resetEndpoints(3) }
-
-        if (usb.productId() != UsbSerialManager.ADVANCE_PID) {
-            usb.close()
-            return "El equipo abierto no es un SC Advance (PID ${"%04X".format(usb.productId())}). Deja un solo validador conectado."
-        }
-
-        val adv = AdvanceClient(usb)
-        adv.newSession()
-        step("Iniciando escritura", 0)
-        var e1: String? = null
-        for (intento in 0 until 6) {
-            e1 = withContext(io) { adv.confirmDownload() }
-            if (e1 == null || !e1.contains("no respondió")) break
-            step("Esperando al equipo (${intento + 1}/6)", 0)
-            delay(1200)
-            if (!awaitPermission()) return "Permiso USB denegado."
-            withContext(io) { try { usb.close(); usb.open(); usb.resetEndpoints(1); adv.newSession() } catch (e: Exception) { addLog("USB: no se pudo reabrir la conexión (${e.message ?: e.javaClass.simpleName}).") } }
-        }
-        if (e1 != null) return e1
-
-        val total = f.records.size
-        for ((i, rec) in f.records.withIndex()) {
-            step("Escribiendo registro ${i + 1} de $total", (i + 1) * 95 / total)
-            val e = withContext(io) { adv.writeRecord(rec, i + 1) }
-            if (e != null) return e
-        }
-        addLog("Escritura: $total registros enviados.")
-        step("Cerrando escritura", 96)
-        val e2 = withContext(io) { adv.finishDownload() }
-        if (e2 != null) return e2
-
-        step("Reiniciando equipo", 98)
-        val old = usb.openName()
-        usb.close()
-        if (!awaitReenum(old, 45000)) return "El equipo no volvió después de reiniciar."
-        return null
-    }
-
-    private suspend fun runFlash(f: FirmwareFile, normal: Boolean): String? {
-        if (f.kind == FirmwareFile.KIND_ADVANCE || f.kind == FirmwareFile.KIND_SOFTWARE) return runFlashAdvance(f, normal)
-        val io = Dispatchers.IO
-        if (normal) {
-            step("Pasando a modo descarga", 0)
-            val old = usb.openName()
-            withContext(io) {
-                usb.resetEndpoints(1)
-                usb.transact(FirmwareFlasher.enterDownload, UsbSerialManager.ANY_STX, 1500, 1500)
-            }
-            usb.close(); mei = null
-            _connected.value = false
-            if (!awaitReenum(old, 20000)) return "El equipo no volvió en modo descarga."
-            delay(1500)
-        } else {
-            usb.close(); mei = null
-            _connected.value = false
-        }
-        step("Abriendo conexión", 0)
-        if (!awaitPermission()) return "Permiso USB denegado."
-
-        withContext(io) { usb.open(); usb.resetEndpoints(3) }
-
-        step("Iniciando escritura", 0)
-
-        var e1: String? = null
-        for (intento in 0 until 6) {
-            e1 = withContext(io) { FirmwareFlasher.sendAcked(usb, FirmwareFlasher.enterDownload, "Modo descarga") }
-            if (e1 == null || !e1.contains("no respondió")) break
-            step("Esperando al equipo (${intento + 1}/6)", 0)
-            delay(1200)
-            if (!awaitPermission()) return "Permiso USB denegado."
-            withContext(io) { try { usb.close(); usb.open(); usb.resetEndpoints(1) } catch (e: Exception) { addLog("USB: no se pudo reabrir la conexión (${e.message ?: e.javaClass.simpleName}).") } }
-        }
-        if (e1 != null) return e1
-        e1 = withContext(io) { FirmwareFlasher.sendAcked(usb, FirmwareFlasher.start, "Inicio") }
-        if (e1 != null) return e1
-
-        val B = FirmwareFile.BLOCK
-        for (i in 0 until FirmwareFile.BLOCKS) {
-            step("Escribiendo bloque ${i + 1} de ${FirmwareFile.BLOCKS}", (i + 1) * 95 / FirmwareFile.BLOCKS)
-            val payload = f.data.copyOfRange(i * B, minOf(f.data.size, (i + 1) * B))
-            val e = withContext(io) {
-                FirmwareFlasher.sendAcked(usb, FirmwareFlasher.blockFrame(i, payload), "Bloque ${i + 1}")
-            }
-            if (e != null) return e
-        }
-        addLog("Escritura: 64 bloques enviados.")
-        step("Cerrando escritura", 96)
-        val e2 = withContext(io) {
-            FirmwareFlasher.sendAcked(usb, FirmwareFlasher.finish, "Cierre")
-                ?: FirmwareFlasher.sendAcked(usb, FirmwareFlasher.reboot, "Reinicio")
-        }
-        if (e2 != null) return e2
-
-        step("Reiniciando equipo", 98)
-        val old = usb.openName()
-        usb.close()
-        if (!awaitReenum(old, 45000)) return "El equipo no volvió después de reiniciar."
-        return null
     }
 
     private fun runFlashDemo(f: FirmwareFile) {
@@ -1754,7 +1568,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         _flash.value = _flash.value.copy(running = true, done = false, ok = false, message = "", progress = 0, step = "Preparando")
         addLog("Escritura de bill-set #${f.label} iniciada (${if (normal) "modo normal" else "modo descarga"}).")
         viewModelScope.launch {
-            val err = try { runFlash(f, normal) } catch (e: Exception) { "Error: ${e.message}" }
+            val err = try { flasheo.runFlash(f, normal) } catch (e: Exception) { "Error: ${e.message}" }
             if (err != null) {
                 addLog("Escritura falló: $err")
                 if (_igt.value.activo) igtFin(false, "Falló la escritura: $err")

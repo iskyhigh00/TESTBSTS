@@ -22,10 +22,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -49,6 +54,16 @@ fun FlashSheet(
 
     val library = (if (libre) libraryTodos else libraryTodos.filter { vm.billsetProbado(it.name) })
         .filter { it.kind != cl.reabill.monitor.FirmwareFile.KIND_SOFTWARE || acceso.admin }
+    var quitar by remember { mutableStateOf<cl.reabill.monitor.FirmwareFile?>(null) }
+    quitar?.let { q ->
+        AlertDialog(
+            onDismissRequest = { quitar = null },
+            title = { Text("¿Quitar «${q.name}»?") },
+            text = { Text("Se borra de la biblioteca de este teléfono. Podrás volver a agregarlo desde el archivo.") },
+            confirmButton = { TextButton(onClick = { vm.removeFromLibrary(q); quitar = null }) { Text("Quitar") } },
+            dismissButton = { TextButton(onClick = { quitar = null }) { Text("Cancelar") } }
+        )
+    }
     val close = { if (!ui.running) { vm.resetFlash(); onClose() } }
     BackHandler(enabled = visible, onBack = { close() })
 
@@ -127,7 +142,7 @@ fun FlashSheet(
                                 Text(f.name, style = ActaType.Body.copy(color = if (sel) Acta.Accent else Acta.Ink))
                                 Text(f.software?.let { s -> "Software · Boot ${s.boot} · aplicación ${s.app}" } ?: "Bill-set #${f.label}", style = ActaType.Label)
                             }
-                            if (libre) ActaButton("Quitar", onClick = { vm.removeFromLibrary(f) }, danger = true, enabled = !ui.running, height = 36.dp, modifier = Modifier.padding(start = 8.dp))
+                            if (libre) ActaButton("Quitar", onClick = { quitar = f }, danger = true, enabled = !ui.running, height = 36.dp, modifier = Modifier.padding(start = 8.dp))
                         }
                         Hairline()
                     }

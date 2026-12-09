@@ -58,7 +58,7 @@ fun GradientButton(
     val colorTexto = when { danger -> Acta.Error; filled -> Color.White; else -> Acta.Ink }
     Box(
         modifier
-            .heightIn(min = height)
+            .heightIn(min = maxOf(height, 48.dp))
             .graphicsLayer { scaleX = escala; scaleY = escala }
             .alpha(if (enabled) 1f else 0.4f)
             .then(

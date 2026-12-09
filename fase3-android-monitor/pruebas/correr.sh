@@ -6,7 +6,9 @@ D=$(cd "$(dirname "$0")" && pwd); S=$D/../app/src/main/java/cl/reabill/monitor; 
 corre() { # nombre, clase, fuentes...
   local n=$1 c=$2; shift 2
   $KT/kotlinc/bin/kotlinc -cp $KT/orgjson.jar "$@" -include-runtime -d $T/$n.jar 2>&1 | grep -i "error:" && { echo "COMPILACIÓN FALLÓ: $n"; fallas=$((fallas+1)); return; }
-  out=$(java -cp $T/$n.jar:$KT/orgjson.jar $c 2>&1 | grep -v JAVA_TOOL)
+  out=$(java -cp $T/$n.jar:$KT/orgjson.jar $c 2>&1); rc=$?; out=$(echo "$out" | grep -v JAVA_TOOL)
+  [ $rc -ne 0 ] && { echo "$out" | tail -5; echo "FALLÓ (salida $rc): $n"; fallas=$((fallas+1)); return; }
+  [ "$(echo "$out" | grep -c '^OK')" -eq 0 ] && { echo "FALLÓ (ninguna comprobación corrió): $n"; fallas=$((fallas+1)); return; }
   echo "$out" | grep -q FALLA && { echo "$out" | grep FALLA; echo "FALLÓ: $n"; fallas=$((fallas+1)); return; }
   echo "OK: $n ($(echo "$out" | grep -c '^OK') comprobaciones)"
 }

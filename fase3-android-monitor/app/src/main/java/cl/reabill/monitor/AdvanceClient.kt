@@ -460,16 +460,16 @@ class AdvanceClient(private val usb: UsbSerialManager) : ValidatorClient {
     }
 
     fun writeRecord(rec: ByteArray, n: Int): String? {
-        var r = exchangeOnce(0x0B, rec, 10000) { it.size == 10 && (it[2].toInt() and 0x7F) == 0x0B }
+        var r: ByteArray = exchangeOnce(0x0B, rec, 10000) { it.size == 10 && (it[2].toInt() and 0x7F) == 0x0B }
             ?: return "Registro $n: el equipo no respondió."
         var polls = 0
-        while ((r!![3].toInt() and 0x80) != 0) {
+        while ((r[3].toInt() and 0x80) != 0) {
             if (++polls > 250) return "Registro $n: el equipo sigue ocupado."
             Thread.sleep(90)
             r = exchangeOnce(0x01, ByteArray(0), 4000) { it.size == 10 }
                 ?: return "Registro $n: sin respuesta mientras estaba ocupado."
         }
-        val st = r!!.copyOfRange(4, 8)
+        val st = r.copyOfRange(4, 8)
         return if (st.all { it.toInt() == 0 }) null else "Registro $n: el equipo respondió error (${hex(r)})."
     }
 

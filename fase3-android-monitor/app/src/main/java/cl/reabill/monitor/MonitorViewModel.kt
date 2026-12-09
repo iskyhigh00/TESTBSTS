@@ -1262,8 +1262,25 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         if (mei !is AdvanceClient || !_connected.value || _demo.value || flashing || !puede(Proc.LEER)) return
         val serie = _status.value.serial
         if (serie.isBlank() || DemoClient.isDemoSerial(serie)) return
-        if (diagPrefs.getString("dia:$serie", "") == hoyDiag()) return
-        leerDiagnostico(auto = true)
+        if (diagPrefs.getString("dia:$serie", "") == hoyDiag() || _diagProg.value.activo) return
+        diagCancelar = false
+        _diagProg.value = DiagProg(activo = true, auto = true, pct = 0f, texto = "Empieza en 3 s. Quita los billetes de la boca del billetero.")
+        viewModelScope.launch {
+            for (s in 3 downTo 1) {
+                if (diagCancelar || !_connected.value) break
+                _diagProg.update { it.copy(texto = "Empieza en $s s. Quita los billetes de la boca del billetero.") }
+                delay(1000)
+            }
+            if (diagCancelar || !_connected.value) {
+                if (diagCancelar) diagPrefs.edit().putString("dia:$serie", hoyDiag()).apply()
+                diagCancelar = false
+                _diagProg.value = DiagProg()
+                addLog("Diagnóstico automático cancelado" + if (_connected.value) " (no se vuelve a ofrecer hoy a esta serie)." else ".")
+                return@launch
+            }
+            _diagProg.value = DiagProg()
+            leerDiagnostico(auto = true)
+        }
     }
 
     private fun guardarDiagnosticoNube(r: DiagResultado, st: DeviceStatus, d: Diag, auto: Boolean) {

@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.material3.Text
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -175,7 +177,7 @@ fun LinkText(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.4f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 2.dp)
+            .padding(vertical = 15.dp, horizontal = 2.dp)
     )
 }
 
@@ -217,7 +219,7 @@ fun ActaButton(
 }
 
 @Composable
-fun ActaChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ActaChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, casilla: Boolean = false) {
     val shape = RoundedCornerShape(20.dp)
 
     val fondoSel by androidx.compose.animation.animateColorAsState(
@@ -226,12 +228,15 @@ fun ActaChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
     val textoSel by androidx.compose.animation.animateColorAsState(
         if (Acta.premium) (if (selected) Color.White else Acta.Ink) else (if (selected) Acta.Paper else Acta.Ink), label = "textoChip"
     )
-    val borde = if (Acta.premium) (if (selected) Acta.Primary else Acta.GlassBorder) else (if (selected) Acta.Ink else Acta.Hairline)
+    val borde = if (Acta.premium) (if (selected) Acta.Primary else Acta.GlassBorder) else (if (selected) Acta.Ink else Acta.Ink2)
     Box(
         modifier.heightIn(min = 48.dp).clip(shape)
             .background(fondoSel)
             .border(1.dp, borde, shape)
-            .clickable(role = Role.Checkbox, onClick = onClick)
+            .then(
+                if (casilla) Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+                else Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            )
             .padding(horizontal = 14.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -243,7 +248,7 @@ fun ActaChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
 fun GearButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val color = Acta.Ink2
     Box(
-        modifier.size(44.dp).clip(CircleShape)
+        modifier.size(48.dp).clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = "Preferencias", onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -302,8 +307,8 @@ fun HoldButton(
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text, style = ActaType.Button)
-            Text(hint, style = ActaType.Label.copy(fontSize = 12.sp))
+            Text(text, style = ActaType.Button, textAlign = TextAlign.Center)
+            Text(hint, style = ActaType.Label.copy(fontSize = 12.sp), textAlign = TextAlign.Center)
         }
     }
 }

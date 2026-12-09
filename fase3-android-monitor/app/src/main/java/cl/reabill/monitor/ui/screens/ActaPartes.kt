@@ -178,6 +178,7 @@ internal fun Hero(
         else -> "Contabilidad sin leer."
     }
     val colorAs = Acta.Sistema
+    val tamHeroe = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 30.sp else 36.sp
     Column(Modifier.padding(horizontal = Gutter).padding(top = 10.dp, bottom = 14.dp)) {
         if (connected) {
             if (mda != null) {
@@ -209,11 +210,11 @@ internal fun Hero(
                 Text(
                     ar, maxLines = 1, softWrap = false,
                     style = ActaType.Title.copy(
-                        fontSize = 36.sp,
+                        fontSize = tamHeroe,
                         color = when {
                             acc != null -> Acta.Ink
                             fault -> Acta.Error
-                            else -> Acta.Hairline
+                            else -> Acta.Ink2
                         }
                     )
                 )
@@ -225,7 +226,7 @@ internal fun Hero(
                 }
                 Text(
                     if (sistema == null || acc == null) "—" else "${fmtRate(sistema * 100.0 * avance.value)}\u00A0%", maxLines = 1, softWrap = false,
-                    style = ActaType.Title.copy(fontSize = 36.sp, color = if (sistema == null || acc == null) Acta.Hairline else colorAs)
+                    style = ActaType.Title.copy(fontSize = tamHeroe, color = if (sistema == null || acc == null) Acta.Ink2 else colorAs)
                 )
             }
         }
@@ -356,7 +357,7 @@ internal fun IdentityBlock(
     Hairline(Modifier.padding(horizontal = Gutter), Acta.Ink)
     Row(Modifier.padding(horizontal = Gutter).height(IntrinsicSize.Min)) {
         Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 10.dp)) {
-            Text("Bill-set (variant)", style = ActaType.Label.copy(fontSize = 12.sp))
+            Text("Bill-set", style = ActaType.Label.copy(fontSize = 12.sp))
             if (billSet.isPlaceholder() && phase.isBusy) PendingText("——", ActaType.BillSet)
             else ResolveText(billSet, ActaType.BillSet)
         }
@@ -372,7 +373,7 @@ internal fun IdentityBlock(
         Box(Modifier.width(1.dp).fillMaxHeight().background(Acta.Hairline))
         MiniField("Fabricante", manufacturer, Modifier.weight(1f).padding(start = 10.dp))
         Box(Modifier.width(1.dp).fillMaxHeight().background(Acta.Hairline))
-        MiniField("Firmware", firmware, Modifier.weight(1f).padding(start = 10.dp))
+        MiniField("Software", firmware, Modifier.weight(1f).padding(start = 10.dp))
     }
     Hairline(Modifier.padding(horizontal = Gutter))
 }
@@ -390,7 +391,7 @@ internal fun PendingText(text: String, style: TextStyle) {
     val a by rememberInfiniteTransition(label = "pendiente").animateFloat(
         1f, 0.3f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "a"
     )
-    Text(text, style = style.copy(color = Acta.Hairline), modifier = Modifier.alpha(a))
+    Text(text, style = style.copy(color = Acta.Ink2), modifier = Modifier.alpha(a))
 }
 
 @Composable

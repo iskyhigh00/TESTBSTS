@@ -47,6 +47,6 @@ internal fun CambioBilleteroDialog(vm: MonitorViewModel, c: MonitorViewModel.Cam
             }
         },
         confirmButton = { ActaButton("Registrar cambio", onClick = { vm.registrarCambio(usado) }, filled = true, height = 44.dp, modifier = Modifier.widthIn(min = 150.dp)) },
-        dismissButton = { ActaButton("No fue un cambio", onClick = { vm.cerrarCambio() }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
+        dismissButton = { ActaButton("Cancelar", onClick = { vm.cerrarCambio() }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
     )
 }

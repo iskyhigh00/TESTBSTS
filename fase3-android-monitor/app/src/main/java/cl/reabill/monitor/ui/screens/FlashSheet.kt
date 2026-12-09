@@ -84,7 +84,7 @@ fun FlashSheet(
                     cl.reabill.monitor.Recetas.TODAS.forEach { r ->
                         Text(r.nombre.uppercase(), style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))
                         Text(
-                            r.resumen + " Escribe el programa del billetero: no desconectes el cable.",
+                            r.resumen + " Escribe el Software y el bill-set en el billetero: no desconectes el cable.",
                             style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(vertical = 6.dp)
                         )
                         HoldButton(

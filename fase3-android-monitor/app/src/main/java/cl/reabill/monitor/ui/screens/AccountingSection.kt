@@ -155,7 +155,8 @@ internal fun AccountingSection(
         } else {
             LedgerRow("Aceptados", acc.accepted, prev?.accepted, sistema?.let { fmtInt(it.aceptados) }, sistema != null)
             LedgerRow("Rechazados", acc.rejected, prev?.rejected, sistema?.let { fmtInt(it.rechazados) }, sistema != null)
-            RateRow(acc.rate, prev?.rate, sistema?.pct?.let { "${fmtRate(it * 100.0)}\u00A0%" }, sistema != null)
+            if (acc.inserted == 0) PlainRow("Tasa", "—", sistema?.pct?.let { "${fmtRate(it * 100.0)}\u00A0%" }, sistema != null)
+            else RateRow(acc.rate, prev?.rate, sistema?.pct?.let { "${fmtRate(it * 100.0)}\u00A0%" }, sistema != null)
             PlainRow("Insertados", fmtInt(acc.inserted), sistema?.let { fmtInt(it.aceptados + it.rechazados) }, sistema != null)
             PlainRow("Apilados", fmtInt(acc.stacked), null, sistema != null)
             PlainRow(if (sistema != null) "En depósito" else "Alcanzan depósito", fmtInt(acc.deposited), null, sistema != null)
@@ -243,9 +244,9 @@ internal fun HistorySection(history: List<AccountingData>, serial: String, onSho
             val d = java.text.SimpleDateFormat("dd-MM HH:mm", java.util.Locale.getDefault())
                 .format(java.util.Date(h.timestamp))
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Text(d, style = ActaType.Log.copy(color = Acta.Ink2), modifier = Modifier.width(92.dp))
+                Text(d, style = ActaType.Log.copy(color = Acta.Ink2), modifier = Modifier.widthIn(min = 92.dp).padding(end = 8.dp))
                 Text(
-                    "acep ${h.accepted}  rech ${h.rejected}  tasa ${fmtRate(h.rate)}\u00A0%",
+                    "acep ${h.accepted}  rech ${h.rejected}  tasa ${if (h.inserted == 0) "—" else fmtRate(h.rate) + "\u00A0%"}",
                     style = ActaType.Log
                 )
             }

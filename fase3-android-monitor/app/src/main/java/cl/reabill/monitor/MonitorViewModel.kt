@@ -1237,7 +1237,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cerrarDiag() { if (!_diag.value.leyendo) _diag.value = DiagUi() }
 
-    data class DiagProg(val activo: Boolean = false, val auto: Boolean = false, val pct: Float = 0f, val texto: String = "", val aviso: String = "")
+    data class DiagProg(val activo: Boolean = false, val auto: Boolean = false, val pct: Float = 0f, val texto: String = "", val aviso: String = "", val info: Boolean = false)
     private val _diagProg = MutableStateFlow(DiagProg())
     val diagProg: StateFlow<DiagProg> = _diagProg
     @Volatile private var diagCancelar = false
@@ -1254,8 +1254,10 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         else -> "Ocurrió un error inesperado. El detalle quedó en el Registro."
     }
 
+    private fun errDiag(err: String) = if (err.startsWith("sin respuesta")) "el billetero no respondió" else err
+
     private fun avisoDiag(err: String) =
-        (if (err == "cancelado") "Diagnóstico cancelado." else "El diagnóstico no terminó ($err).") +
+        (if (err == "cancelado") "Diagnóstico cancelado." else "El diagnóstico no terminó (${errDiag(err)}).") +
             " Para que el billetero salga del modo diagnóstico: sácalo del cashbox, espera 5 segundos y vuélvelo a poner."
 
     private fun diagnosticoAutomatico() {
@@ -1265,18 +1267,19 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         if (diagPrefs.getString("dia:$serie", "") == hoyDiag() || _diagProg.value.activo) return
         if (!beginOp()) return
         diagCancelar = false
-        _diagProg.value = DiagProg(activo = true, auto = true, pct = 0f, texto = "Empieza en 3 s. Quita los billetes de la boca del billetero.")
+        _diagProg.value = DiagProg(activo = true, auto = true, pct = 0f, texto = "Empieza en 5 s. Quita los billetes de la boca del billetero.")
         viewModelScope.launch {
             fun sigueIgual() = _connected.value && _status.value.serial == serie
-            for (s in 3 downTo 1) {
+            for (s in 5 downTo 1) {
                 if (diagCancelar || !sigueIgual()) break
                 _diagProg.update { it.copy(texto = "Empieza en $s s. Quita los billetes de la boca del billetero.") }
                 delay(1000)
             }
             if (diagCancelar || !sigueIgual()) {
                 if (diagCancelar) diagPrefs.edit().putString("dia:$serie", hoyDiag()).apply()
+                val cancelo = diagCancelar
                 diagCancelar = false
-                _diagProg.value = DiagProg()
+                _diagProg.value = if (cancelo) DiagProg(aviso = "Diagnóstico automático cancelado. No se repetirá hoy en este billetero.", info = true) else DiagProg()
                 endOp()
                 addLog("Diagnóstico automático cancelado" + if (sigueIgual()) " (no se vuelve a ofrecer hoy a esta serie)." else ".")
                 return@launch
@@ -1500,7 +1503,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val (d, err) = withContext(Dispatchers.IO) { adv.readDiagnostic({ p -> _diagProg.update { it.copy(pct = p) } }, { diagCancelar }) }
-                if (d == null) { addLog("Diagnóstico: $err"); _diag.value = DiagUi(mensaje = "No se pudo leer: $err"); _diagProg.value = DiagProg(auto = auto, aviso = avisoDiag(err)); return@launch }
+                if (d == null) { addLog("Diagnóstico: $err"); _diag.value = DiagUi(mensaje = "No se pudo leer: ${errDiag(err)}"); _diagProg.value = DiagProg(auto = auto, aviso = avisoDiag(err)); return@launch }
                 val mda = mdaStore.mda(st.serial).orEmpty()
                 val acc = _accounting.value
                 val vida = acc?.takeIf { it.inserted > 0 }?.let { it.accepted * 100.0 / it.inserted }

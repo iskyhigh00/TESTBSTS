@@ -1,0 +1,17 @@
+#!/bin/bash
+# Corre todas las pruebas de lógica que no necesitan Android ni capturas reales. Uso: bash pruebas/correr.sh <carpeta con kotlinc/ y orgjson.jar>
+set -u
+KT=${1:?indica la carpeta que contiene kotlinc/ y orgjson.jar}
+D=$(cd "$(dirname "$0")" && pwd); S=$D/../app/src/main/java/cl/reabill/monitor; T=$(mktemp -d); fallas=0
+corre() { # nombre, clase, fuentes...
+  local n=$1 c=$2; shift 2
+  $KT/kotlinc/bin/kotlinc -cp $KT/orgjson.jar "$@" -include-runtime -d $T/$n.jar 2>&1 | grep -i "error:" && { echo "COMPILACIÓN FALLÓ: $n"; fallas=$((fallas+1)); return; }
+  out=$(java -cp $T/$n.jar:$KT/orgjson.jar $c 2>&1 | grep -v JAVA_TOOL)
+  echo "$out" | grep -q FALLA && { echo "$out" | grep FALLA; echo "FALLÓ: $n"; fallas=$((fallas+1)); return; }
+  echo "OK: $n ($(echo "$out" | grep -c '^OK') comprobaciones)"
+}
+A=$D/advance
+corre mdaocr cl.reabill.monitor.MdaOcrTestKt $A/MdaOcrTest.kt $S/MdaOcr.kt $S/WeeklyImport.kt
+corre modo cl.reabill.monitor.ModoTestKt $A/Stubs.kt $A/ModoTest.kt $S/ModoEncendido.kt $S/Diagnostico.kt $S/AdvanceClient.kt $S/ValidatorClient.kt $S/EbdsClient.kt $S/Interfaz.kt $S/AccountingData.kt $S/FirmwareFlasher.kt $S/SoftwareAprobado.kt
+if bash $D/nube/correr.sh $KT 400 2>&1 | grep -q "NUBE OK"; then echo "OK: nube (servidor Supabase simulado)"; else echo "FALLÓ: nube"; fallas=$((fallas+1)); fi
+echo "---"; [ $fallas -eq 0 ] && echo "TODO EN ORDEN" || echo "$fallas grupo(s) con fallas"; exit $fallas

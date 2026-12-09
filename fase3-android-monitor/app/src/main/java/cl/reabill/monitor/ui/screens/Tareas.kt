@@ -70,17 +70,17 @@ internal fun RevisarDialog(vm: MonitorViewModel, mda: String, rev: Rev?, onClose
                 }
                 Text("Qué se hizo", style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    ActaChip("Calibré", calibraste, { calibraste = !calibraste })
-                    ActaChip("Limpié", limpiaste, { limpiaste = !limpiaste })
-                    ActaChip("Actualicé el bill-set", variant, { variant = !variant })
-                    ActaChip("Cambié una pieza", pieza, { pieza = !pieza })
+                    ActaChip("Calibré", calibraste, { calibraste = !calibraste }, casilla = true)
+                    ActaChip("Limpié", limpiaste, { limpiaste = !limpiaste }, casilla = true)
+                    ActaChip("Actualicé el bill-set", variant, { variant = !variant }, casilla = true)
+                    ActaChip("Cambié una pieza", pieza, { pieza = !pieza }, casilla = true)
                 }
                 if (det != null) {
                     Text(
                         "Billetero conectado: serie ${det.serie} · ${det.modelo}" + (if (det.tipo.isNotEmpty()) " (${det.tipo})" else "") + (if (det.fw.isNotEmpty()) " · bill-set ${det.fw}" else ""),
                         style = ActaType.Label, modifier = Modifier.padding(top = 14.dp)
                     )
-                    ActaChip("Corregir modelo y bill-set", corregir, { corregir = !corregir }, Modifier.padding(top = 6.dp))
+                    ActaChip("Corregir modelo y bill-set", corregir, { corregir = !corregir }, Modifier.padding(top = 6.dp), casilla = true)
                 }
                 if (corregir) {
                     Text("Modelo", style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))

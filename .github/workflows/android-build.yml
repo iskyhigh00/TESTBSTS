@@ -57,6 +57,16 @@ jobs:
             exit 1
           fi
 
+      - name: pruebas de lógica (JVM, sin Android)
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/kt" && cd "$RUNNER_TEMP/kt"
+          curl -fsSL -o kotlin.zip https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
+          unzip -q kotlin.zip
+          curl -fsSL -o orgjson.jar https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          cd "$GITHUB_WORKSPACE/fase3-android-monitor"
+          bash pruebas/correr.sh "$RUNNER_TEMP/kt" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: assemble
         run: gradle assembleRelease --stacktrace
 

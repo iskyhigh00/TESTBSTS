@@ -581,7 +581,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
             listo("Espera a que termine la operación en curso."); return
         }
         if (!nube.disponible) { listo("Esta versión no trae la conexión a la nube."); return }
-        if (correo.isBlank() || clave.isEmpty()) { listo("Elige quién eres y escribe la clave."); return }
+        if (correo.isBlank() || clave.isEmpty()) { listo("Falta usuario o clave."); return }
         if (correo.trim().equals(Permisos.CUENTA_COMPARTIDA, true)) { listo("Esa cuenta ya no se usa: entra con tu propio usuario."); return }
 
         if (correo.trim().equals(nube.email, true) && !requiereUsuario()) { desbloquearPreferencias(clave, listo); return }
@@ -1219,12 +1219,12 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         if (diagPrefs.getString("dia:$serie", "") == hoyDiag() || _diagProg.value.activo) return
         if (!beginOp()) return
         diagCancelar = false
-        _diagProg.value = DiagProg(activo = true, auto = true, pct = 0f, texto = "Empieza en 5 s. Quita los billetes de la boca del billetero.")
+        _diagProg.value = DiagProg(activo = true, auto = true, pct = 0f, texto = "Empieza en 5 s.")
         viewModelScope.launch {
             fun sigueIgual() = _connected.value && _status.value.serial == serie
             for (s in 5 downTo 1) {
                 if (diagCancelar || !sigueIgual()) break
-                _diagProg.update { it.copy(texto = "Empieza en $s s. Quita los billetes de la boca del billetero.") }
+                _diagProg.update { it.copy(texto = "Empieza en $s s.") }
                 delay(1000)
             }
             if (diagCancelar || !sigueIgual()) {

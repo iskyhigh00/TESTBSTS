@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.3.1" to listOf(
+            "Se quitaron los textos de instrucciones y explicaciones de las pantallas: queda lo mínimo.",
+        ),
         "3.3.0" to listOf(
             "La cámara para leer el N° de máquina ahora es un visor en vivo (como en la Bitácora): se abre, lee sola cada instante y se cierra cuando encuentra un N° de máquina. Tiene zoom (pellizco o − / +) y linterna.",
         ),

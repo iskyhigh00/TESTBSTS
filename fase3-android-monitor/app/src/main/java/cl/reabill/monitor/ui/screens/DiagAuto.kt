@@ -40,10 +40,6 @@ internal fun DiagProgresoStrip(p: MonitorViewModel.DiagProg, onCancel: () -> Uni
                 }
                 Text("${(pct * 100).toInt()} % (estimado)", style = ActaType.Label, modifier = Modifier.padding(top = 6.dp))
             }
-            Text(
-                "Deja el billetero conectado y sin billetes en la boca: puede mover los motores. Si algo sale mal, cancela.",
-                style = ActaType.Body, modifier = Modifier.padding(top = 6.dp)
-            )
             ActaButton("Cancelar", onClick = onCancel, height = 44.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
         } else {
             Text(p.aviso, style = ActaType.Body.copy(color = color))

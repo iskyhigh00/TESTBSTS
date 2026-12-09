@@ -37,11 +37,6 @@ fun DiagSheet(visible: Boolean, vm: MonitorViewModel, serial: String, onClose: (
         Column(Modifier.fillMaxSize().background(Acta.Paper).padding(Gutter)) {
             Text("Equipo $serial", style = ActaType.Label)
             Text("Diagnóstico", style = ActaType.Title, modifier = Modifier.padding(top = 6.dp))
-            Text(
-                "Envía las mismas dos consultas que STS al ejecutar el diagnóstico. Puede mover los motores del billetero: quita cualquier billete de la boca antes. " +
-                    "El resultado queda en el Registro para compararlo con el % de rechazo.",
-                style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
-            )
             Hairline(color = Acta.Ink)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 val r = ui.resultado
@@ -60,7 +55,6 @@ fun DiagSheet(visible: Boolean, vm: MonitorViewModel, serial: String, onClose: (
                     Text("LO QUE LEE EL DIAGNÓSTICO", style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))
                     fila("Sensor del stacker / umbral", "${r.sensor} / ${r.umbral}")
                     fila("Otros valores (aún sin interpretar)", "A ${r.a} · C ${r.c} · E ${r.e} · F ${r.f}")
-                    Text("Referencia de capturas (pocas muestras): con falla A 275–442, C 62, E 7–8; sanos A 492–1027, C 81–170, E 11–32.", style = ActaType.Label, modifier = Modifier.padding(top = 6.dp))
                     if (!r.valido) Text("El formato de la respuesta no es el esperado: revisa el Registro.", style = ActaType.Body.copy(color = Acta.Error), modifier = Modifier.padding(top = 8.dp))
                 }
                 if (ui.mensaje.isNotEmpty()) Text(ui.mensaje, style = ActaType.Body, modifier = Modifier.padding(top = 14.dp))

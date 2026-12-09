@@ -35,15 +35,11 @@ internal fun CambioBilleteroDialog(vm: MonitorViewModel, c: MonitorViewModel.Cam
                 Filas(listOfNotNull("Serie" to c.serieNueva, c.modeloNuevo.takeIf { it.isNotBlank() }?.let { "Modelo" to it }, c.fwNuevo.takeIf { it.isNotBlank() }?.let { "Bill-set" to it }))
                 Text("Billetero anterior", style = ActaType.Label, modifier = Modifier.padding(top = 12.dp))
                 if (c.serieAnt != null) Filas(listOfNotNull("Serie" to c.serieAnt, c.modeloAnt.takeIf { it.isNotBlank() }?.let { "Modelo" to it }, c.fwAnt.takeIf { it.isNotBlank() }?.let { "Bill-set" to it }))
-                else Text("No hay otro billetero con este N° de máquina en este teléfono.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 4.dp))
+                else Text("Sin billetero anterior.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 4.dp))
                 FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActaChip("Nuevo", !usado, { usado = false })
                     ActaChip("Usado", usado, { usado = true })
                 }
-                Text(
-                    "Queda anotado como «Lo cambié» en el historial de Billeteros de la Bitácora, y el billetero anterior deja de estar asociado a esta máquina.",
-                    style = ActaType.Label, modifier = Modifier.padding(top = 12.dp)
-                )
             }
         },
         confirmButton = { ActaButton("Registrar cambio", onClick = { vm.registrarCambio(usado) }, filled = true, height = 44.dp, modifier = Modifier.widthIn(min = 150.dp)) },

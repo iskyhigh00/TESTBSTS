@@ -161,7 +161,7 @@ class Etiquetas internal constructor(
     }
 
     fun labelPrint() {
-        val d = datos() ?: run { _print.update { it.copy(message = "Primero lee la contabilidad.") }; return }
+        val d = datos() ?: run { _print.update { it.copy(message = "Falta leer la contabilidad.") }; return }
         val p = _labelPrefs.value
         imprimir(
             descripcion = { "Etiqueta enviada a la impresora: " + LabelRenderer.lines(d, p.fields, p.names, p.twoLines).joinToString(" / ") },

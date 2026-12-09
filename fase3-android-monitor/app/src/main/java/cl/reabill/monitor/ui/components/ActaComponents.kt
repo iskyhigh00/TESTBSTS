@@ -308,7 +308,6 @@ fun HoldButton(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text, style = ActaType.Button, textAlign = TextAlign.Center)
-            Text(hint, style = ActaType.Label.copy(fontSize = 12.sp), textAlign = TextAlign.Center)
         }
     }
 }

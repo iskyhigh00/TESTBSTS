@@ -50,7 +50,7 @@ import java.util.concurrent.atomic.AtomicReference
 internal fun VisorMda(enCatalogo: (String) -> Boolean, onHallado: (String) -> Unit, onSinResultado: () -> Unit, onFallo: () -> Unit, onCerrar: () -> Unit) {
     val ctx = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    var mensaje by remember { mutableStateOf("Apunta al número de la máquina…") }
+    var mensaje by remember { mutableStateOf("Buscando número…") }
     var camara by remember { mutableStateOf<Camera?>(null) }
     var linterna by remember { mutableStateOf(false) }
     val enCat by rememberUpdatedState(enCatalogo)
@@ -91,7 +91,7 @@ internal fun VisorMda(enCatalogo: (String) -> Boolean, onHallado: (String) -> Un
                     val cands = MdaOcr.completos(lineas)
                     val n = MdaOcr.decidir(cands, previo.get()) { enCat(it) }
                     if (n != null) { if (cerrado.compareAndSet(false, true)) hallado(n) }
-                    else { previo.set(cands); mensaje = if (cands.isEmpty()) "Apunta al número de la máquina…" else "Mantén firme el celular…" }
+                    else { previo.set(cands); mensaje = if (cands.isEmpty()) "Buscando número…" else "Leyendo…" }
                 }
                 .addOnCompleteListener { img.close() }
         }

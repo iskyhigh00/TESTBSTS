@@ -59,7 +59,6 @@ fun FlashSheet(
         AlertDialog(
             onDismissRequest = { quitar = null },
             title = { Text("¿Quitar «${q.name}»?") },
-            text = { Text("Se borra de la biblioteca de este teléfono. Podrás volver a agregarlo desde el archivo.") },
             confirmButton = { TextButton(onClick = { vm.removeFromLibrary(q); quitar = null }) { Text("Quitar") } },
             dismissButton = { TextButton(onClick = { quitar = null }) { Text("Cancelar") } }
         )
@@ -99,7 +98,7 @@ fun FlashSheet(
                     cl.reabill.monitor.Recetas.TODAS.forEach { r ->
                         Text(r.nombre.uppercase(), style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))
                         Text(
-                            r.resumen + " Escribe el Software y el bill-set en el billetero: no desconectes el cable.",
+                            r.resumen,
                             style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(vertical = 6.dp)
                         )
                         HoldButton(
@@ -111,13 +110,13 @@ fun FlashSheet(
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(ui.file?.name ?: (if (libre) "Ningún archivo elegido" else "Elige un bill-set"), style = ActaType.Body)
+                        Text(ui.file?.name ?: (if (libre) "Ningún archivo elegido" else "Sin archivo"), style = ActaType.Body)
                         ui.file?.let {
                             Text(it.software?.let { s -> "Software · Boot ${s.boot} · aplicación ${s.app} · ${it.blocks} registros" } ?: "Bill-set #${it.label} · ${it.blocks} bloques · ${it.data.size} B", style = ActaType.Label)
                         }
                         if (ui.file?.software?.probado == false)
                             Text(
-                                "Aviso: este Software no está en la lista de los ya cargados con STS (huella ${ui.file?.software?.nombre?.removePrefix("no probado ")}). Se puede escribir; revisa que sea el correcto.",
+                                "Software no probado con STS (huella ${ui.file?.software?.nombre?.removePrefix("no probado ")}).",
                                 style = ActaType.Body.copy(color = Acta.Error), modifier = Modifier.padding(top = 4.dp)
                             )
                         if (ui.error.isNotEmpty())
@@ -127,7 +126,7 @@ fun FlashSheet(
                 }
                 Hairline()
                 if (!libre && library.isEmpty() && !ui.done)
-                    Text("Ningún bill-set disponible para este equipo todavía.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 14.dp))
+                    Text("Sin bill-sets.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 14.dp))
 
                 if (library.isNotEmpty() && !ui.done) {
                     Text("DISPONIBLES", style = ActaType.Label, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))

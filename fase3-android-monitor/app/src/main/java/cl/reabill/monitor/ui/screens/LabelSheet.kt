@@ -62,7 +62,6 @@ fun LabelSheet(vm: MonitorViewModel, onClose: () -> Unit) {
         AlertDialog(
             onDismissRequest = onClose,
             title = { Text("Configuración administrada") },
-            text = { Text("El admin configura la impresora y las etiquetas. Se actualizan al sincronizar.") },
             confirmButton = { ActaButton("Cerrar", onClick = onClose) }
         )
         return

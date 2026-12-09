@@ -244,7 +244,7 @@ fun ActaApp(vm: MonitorViewModel) {
     }
     var showVisor by remember { mutableStateOf(false) }
     val permCamara = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) showVisor = true else { buscandoFoto = false; vm.ocrVisor(null, "Sin permiso de cámara: escribe el número a mano.") }
+        if (ok) showVisor = true else { buscandoFoto = false; vm.ocrVisor(null, "Sin permiso de cámara.") }
     }
     val lanzarFoto = {
         buscandoFoto = false
@@ -326,10 +326,6 @@ fun ActaApp(vm: MonitorViewModel) {
                             cl.reabill.monitor.ui.components.ActaChip(etiqueta, ifazSel == v, { if (!esActual) ifazSel = v }, Modifier.alpha(if (esActual) 0.45f else 1f))
                         }
                     }
-                    Text(
-                        "Ojo: Stand-alone, Netplex o EBDS pueden dejar de responder por USB al reiniciar el equipo. Además, con varios Software el cambio dura solo hasta apagar el billetero (vuelve a la interfaz por defecto del Software): después de cambiarla, apaga, enciende y vuelve a leer.",
-                        style = ActaType.Body.copy(color = Acta.Error, fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 12.dp)
-                    )
                     val hist = reg?.hist?.takeLast(4)?.reversed().orEmpty()
                     if (hist.isNotEmpty()) {
                         Text("Cambios recientes", style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))
@@ -429,7 +425,7 @@ fun ActaApp(vm: MonitorViewModel) {
                     if (abrirEscrito) {
                         ActaButton("Ver MDA $mdaEscrito", onClick = { mdaEscrito?.let { buscarTexto = it }; showLista = false; buscarVieneDeLista = true; showBuscar = true }, height = 44.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                     } else if (filas.isEmpty() && revPend.isEmpty()) {
-                        Text("Aún no hay máquinas. Conecta un billetero y anota su MDA.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 14.dp))
+                        Text("Sin máquinas.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 14.dp))
                     } else if (pendientes.isEmpty() && resto.isEmpty()) {
                         Text("Sin resultados.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 14.dp))
                     }
@@ -617,7 +613,7 @@ fun ActaApp(vm: MonitorViewModel) {
             onDismissRequest = { showReset = false },
             title = { Text("¿Borrar la contabilidad?") },
             text = {
-                Text("Los contadores de este billetero vuelven a 0. El estado actual queda guardado en el Historial. Esta acción no se puede deshacer.")
+                Text("Los contadores vuelven a 0. Queda en el Historial.")
             },
             confirmButton = { ActaButton("Borrar", onClick = { showReset = false; vm.resetAccounting() }, danger = true, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) },
             dismissButton = { ActaButton("Cancelar", onClick = { showReset = false }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
@@ -782,7 +778,7 @@ fun ActaApp(vm: MonitorViewModel) {
         if (showVisor) VisorMda(
             enCatalogo = { vm.existeMaquina(it) },
             onHallado = { showVisor = false; vm.ocrVisor(it) },
-            onSinResultado = { showVisor = false; buscandoFoto = false; vm.ocrVisor(null, "No pude leer un número. Acércate más al sticker o escríbelo a mano.") },
+            onSinResultado = { showVisor = false; buscandoFoto = false; vm.ocrVisor(null, "No pude leer el número.") },
             onFallo = { showVisor = false; lanzarFotoNativa() },
             onCerrar = { showVisor = false; buscandoFoto = false; vm.clearOcr() }
         )

@@ -162,7 +162,6 @@ internal fun SettingsSheet(
                     if (salir) AlertDialog(
                         onDismissRequest = { salir = false },
                         title = { Text("¿Salir de la cuenta?") },
-                        text = { Text("Este teléfono deja de sincronizar con la nube hasta que vuelvas a entrar con tu correo y clave.") },
                         confirmButton = { ActaButton("Salir", onClick = { salir = false; vm.nubeDesconectar() }, danger = true, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) },
                         dismissButton = { ActaButton("Cancelar", onClick = { salir = false }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
                     )
@@ -198,10 +197,6 @@ internal fun SettingsSheet(
                     val lib by vm.library.collectAsStateWithLifecycle()
                     val msgArch by vm.archivosMsg.collectAsStateWithLifecycle()
                     val elegir = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) vm.agregarFirmwares(uris) }
-                    Text(
-                        "Software y bill-sets del billetero (Advance y Cashflow). Los que agrega el admin quedan para todos los teléfonos. Puedes elegir varios a la vez.",
-                        style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp)
-                    )
                     ActaButton("Agregar archivos", onClick = { elegir.launch(arrayOf("*/*")) }, filled = true, height = 46.dp, modifier = Modifier.fillMaxWidth())
                     if (msgArch.isNotEmpty()) Text(msgArch, style = ActaType.Label, modifier = Modifier.padding(top = 6.dp))
                     lib.forEach { f ->
@@ -220,7 +215,6 @@ internal fun SettingsSheet(
 
                 if (acceso.admin) PrefGroup("Permisos de técnicos") {
                     val tecnicos = vm.tecnicos()
-                    if (tecnicos.isEmpty()) Text("Los técnicos aparecen cuando la Bitácora los publica.", style = ActaType.Body.copy(color = Acta.Ink2))
                     tecnicos.forEachIndexed { i, u ->
                         if (i > 0) Hairline(Modifier.padding(vertical = 10.dp))
                         Text(u.nombre, style = ActaType.Section)
@@ -234,43 +228,30 @@ internal fun SettingsSheet(
                             }
                         }
                     }
-                    Text("Lectura e impresión se permiten por defecto. Puedes desactivarlas para cada trabajador.", style = ActaType.Label, modifier = Modifier.padding(top = 10.dp))
-                    if (tecnicos.isNotEmpty() && cl.reabill.monitor.Proc.values().any { !it.porDefecto && !vm.procHecho(it) })
-                        Text("Lo atenuado aún no lo has hecho tú, por eso no se puede autorizar a otros.", style = ActaType.Label, modifier = Modifier.padding(top = 10.dp))
                 }
 
                 if (acceso.admin) PrefGroup("Billeteros por revisar") {
                     val pend by vm.revPendientes.collectAsStateWithLifecycle()
                     var confirmar by remember { mutableStateOf(false) }
                     var resultado by remember { mutableStateOf("") }
-                    Text("${pend.size} en este teléfono. «Borrar la lista» la vacía en todos los teléfonos.", style = ActaType.Body.copy(color = Acta.Ink2))
+                    Text("${pend.size} en este teléfono.", style = ActaType.Body.copy(color = Acta.Ink2))
                     if (resultado.isNotEmpty()) Text(resultado, style = ActaType.Label, modifier = Modifier.padding(top = 4.dp))
                     ActaButton("Borrar la lista (todos los teléfonos)", onClick = { confirmar = true }, danger = true, enabled = pend.isNotEmpty(), height = 46.dp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     if (confirmar) AlertDialog(
                         onDismissRequest = { confirmar = false },
                         title = { Text("¿Borrar la lista?") },
-                        text = { Text("Se quitan los billeteros por revisar de todos los teléfonos con BILLMON. En la Bitácora no se borra nada.") },
                         confirmButton = { ActaButton("Borrar", onClick = { confirmar = false; vm.borrarPendientesParaTodos { err -> resultado = err ?: "Lista borrada." } }, danger = true, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) },
                         dismissButton = { ActaButton("Cancelar", onClick = { confirmar = false }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
                     )
                 }
 
                 if (acceso.admin) PrefGroup("Resumen de billeteros") {
-                    Text(
-                        "Una planilla (CSV) con cada billetero: su serie, la máquina (MDA, modelo y juego de la Bitácora), su Software, bill-set, interfaz y aceptación. Sirve para ver qué funciona en cada máquina.",
-                        style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp)
-                    )
                     ActaButton("Guardar resumen (CSV)", onClick = onExportResumen, height = 46.dp, modifier = Modifier.fillMaxWidth())
-                    Text(
-                        "Diagnósticos que hacen los billeteros al conectarse (uno por billetero al día): sensor, umbral, A/C/E/F y aceptación, para buscar patrones.",
-                        style = ActaType.Label, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
-                    )
                     ActaButton("Bajar diagnósticos de la nube (CSV)", onClick = onExportDiag, height = 46.dp, modifier = Modifier.fillMaxWidth())
                 }
 
                 if (acceso.admin) PrefGroup("Respaldo") {
                     var importar by remember { mutableStateOf(false) }
-                    Text("Exportar guarda un archivo con los datos de BILLMON. Importar suma lo que falte (lecturas, máquinas y registro) sin pisar los N° de máquina que ya tienes; si se pasa de 50 lecturas por equipo o de 2.000 líneas de registro, se descartan las más antiguas.", style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ActaButton("Exportar", onClick = onExport, height = 46.dp, modifier = Modifier.weight(1f))
                         ActaButton("Importar", onClick = { importar = true }, height = 46.dp, modifier = Modifier.weight(1f))
@@ -278,7 +259,6 @@ internal fun SettingsSheet(
                     if (importar) AlertDialog(
                         onDismissRequest = { importar = false },
                         title = { Text("¿Importar un respaldo?") },
-                        text = { Text("Se suman a este teléfono las lecturas, máquinas y líneas de registro del archivo que falten. No se pisan los N° de máquina que ya tienes. Se conservan las 50 lecturas más recientes por equipo y las 2.000 líneas de registro más recientes.") },
                         confirmButton = { ActaButton("Elegir archivo", onClick = { importar = false; onImport() }, danger = true, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) },
                         dismissButton = { ActaButton("Cancelar", onClick = { importar = false }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
                     )
@@ -289,11 +269,7 @@ internal fun SettingsSheet(
                     var borrarT by remember { mutableStateOf(false) }
                     var rev by remember { mutableStateOf(0) }
                     val resumen = remember(rev, grabando) { vm.trazaResumen() }
-                    Text(
-                        "Se guardan solas mientras la app está abierta (una sesión por billetero) y todos los teléfonos las suben a la nube. $resumen. " +
-                            "Se borran las de más de 45 días o pasados 40 MB. «Guardar todo» crea un ZIP de este teléfono; «Bajar lo nuevo» trae solo lo subido desde la última descarga (gasta menos datos); «Bajar todo», todas las sesiones de todos los teléfonos. Los demás teléfonos suben solos cada unas horas.",
-                        style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp)
-                    )
+                    Text(resumen, style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ActaButton(if (grabando) "Pausar" else "Reanudar", onClick = { vm.activarTraza(!grabando) }, height = 46.dp, modifier = Modifier.weight(1f))
                         ActaButton("Guardar todo", onClick = onExportTraza, filled = true, height = 46.dp, modifier = Modifier.weight(1f))
@@ -306,7 +282,6 @@ internal fun SettingsSheet(
                     if (borrarT) AlertDialog(
                         onDismissRequest = { borrarT = false },
                         title = { Text("¿Borrar las tramas?") },
-                        text = { Text("Se borran todas las sesiones guardadas en este teléfono. Si no las guardaste como ZIP, se pierden.") },
                         confirmButton = { ActaButton("Borrar", onClick = { borrarT = false; vm.limpiarTraza(); rev++ }, danger = true, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) },
                         dismissButton = { ActaButton("Cancelar", onClick = { borrarT = false }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
                     )

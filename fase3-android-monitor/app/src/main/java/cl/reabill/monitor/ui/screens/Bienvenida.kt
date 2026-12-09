@@ -14,9 +14,5 @@ import cl.reabill.monitor.ui.theme.ActaType
 internal fun BienvenidaConectar() {
     Column(Modifier.padding(horizontal = Gutter).padding(top = 24.dp, bottom = 8.dp)) {
         Text("Conecta un billetero", style = ActaType.Title, modifier = Modifier.semantics { heading() })
-        Text("1. Enchufa el cable USB-OTG al teléfono y al billetero.", style = ActaType.Body, modifier = Modifier.padding(top = 14.dp))
-        Text("2. Toca «Conectar», abajo.", style = ActaType.Body, modifier = Modifier.padding(top = 6.dp))
-        Text("3. Si el teléfono pide permiso USB, acéptalo.", style = ActaType.Body, modifier = Modifier.padding(top = 6.dp))
-        Text("Sin billetero también puedes usar «Máquinas».", style = ActaType.Body, modifier = Modifier.padding(top = 14.dp))
     }
 }

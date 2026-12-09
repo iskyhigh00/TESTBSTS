@@ -1263,23 +1263,26 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         val serie = _status.value.serial
         if (serie.isBlank() || DemoClient.isDemoSerial(serie)) return
         if (diagPrefs.getString("dia:$serie", "") == hoyDiag() || _diagProg.value.activo) return
+        if (!beginOp()) return
         diagCancelar = false
         _diagProg.value = DiagProg(activo = true, auto = true, pct = 0f, texto = "Empieza en 3 s. Quita los billetes de la boca del billetero.")
         viewModelScope.launch {
+            fun sigueIgual() = _connected.value && _status.value.serial == serie
             for (s in 3 downTo 1) {
-                if (diagCancelar || !_connected.value) break
+                if (diagCancelar || !sigueIgual()) break
                 _diagProg.update { it.copy(texto = "Empieza en $s s. Quita los billetes de la boca del billetero.") }
                 delay(1000)
             }
-            if (diagCancelar || !_connected.value) {
+            if (diagCancelar || !sigueIgual()) {
                 if (diagCancelar) diagPrefs.edit().putString("dia:$serie", hoyDiag()).apply()
                 diagCancelar = false
                 _diagProg.value = DiagProg()
-                addLog("Diagnóstico automático cancelado" + if (_connected.value) " (no se vuelve a ofrecer hoy a esta serie)." else ".")
+                endOp()
+                addLog("Diagnóstico automático cancelado" + if (sigueIgual()) " (no se vuelve a ofrecer hoy a esta serie)." else ".")
                 return@launch
             }
             _diagProg.value = DiagProg()
-            leerDiagnostico(auto = true)
+            leerDiagnostico(auto = true, reservada = true)
         }
     }
 
@@ -1484,13 +1487,13 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         _falla.value = if (mal) "El billetero reporta falla al encender (estado $txt). No lo pongas en la máquina: revisa sensores, conectores y placa." else ""
     }
 
-    fun leerDiagnostico(auto: Boolean = false) {
+    fun leerDiagnostico(auto: Boolean = false, reservada: Boolean = false) {
         if (!auto && !exigirAdmin()) return
         val adv = mei as? AdvanceClient
-        if (adv == null || !_connected.value || _demo.value) { if (!auto) _diag.value = DiagUi(mensaje = "Conecta un SC Advance primero."); return }
-        if (!beginOp()) { if (!auto) ocupado(); return }
+        if (adv == null || !_connected.value || _demo.value) { if (reservada) endOp(); if (!auto) _diag.value = DiagUi(mensaje = "Conecta un SC Advance primero."); return }
+        if (!reservada && !beginOp()) { if (!auto) ocupado(); return }
         val st = _status.value
-        diagCancelar = false
+        if (!auto) diagCancelar = false
         _diagProg.value = DiagProg(activo = true, auto = auto, pct = 0f, texto = "Diagnóstico en curso…")
         _busy.value = true
         _diag.value = DiagUi(leyendo = true, mensaje = "Leyendo…")

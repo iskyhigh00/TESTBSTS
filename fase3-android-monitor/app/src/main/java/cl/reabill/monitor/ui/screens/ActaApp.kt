@@ -427,7 +427,7 @@ fun ActaApp(vm: MonitorViewModel) {
                     val mdaEscrito = cl.reabill.monitor.Mda.norm(f)?.takeIf { cl.reabill.monitor.Mda.valido(it) && f.length >= 6 }
                     val abrirEscrito = mdaEscrito != null && pendientes.none { it.first.mda == mdaEscrito } && resto.none { it.mda == mdaEscrito }
                     if (abrirEscrito) {
-                        ActaButton("Ver MDA $mdaEscrito", onClick = { buscarTexto = mdaEscrito!!; showLista = false; buscarVieneDeLista = true; showBuscar = true }, height = 44.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                        ActaButton("Ver MDA $mdaEscrito", onClick = { mdaEscrito?.let { buscarTexto = it }; showLista = false; buscarVieneDeLista = true; showBuscar = true }, height = 44.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                     } else if (filas.isEmpty() && revPend.isEmpty()) {
                         Text("Aún no hay máquinas. Conecta un billetero y anota su MDA.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 14.dp))
                     } else if (pendientes.isEmpty() && resto.isEmpty()) {

@@ -80,7 +80,7 @@ class NubeHttp(private val base: String, private val apiKey: String, private val
 
             val desdeFiltro = if (desde == null) "" else "&actualizado=gte." + URLEncoder.encode(desde, "UTF-8")
             val siguiente = if (ultimoTiempo == null) "" else "&or=" + URLEncoder.encode(
-                "(actualizado.gt.${literal(ultimoTiempo)},and(actualizado.eq.${literal(ultimoTiempo)},clave.gt.${literal(ultimaClave!!)}))", "UTF-8")
+                "(actualizado.gt.${literal(ultimoTiempo)},and(actualizado.eq.${literal(ultimoTiempo)},clave.gt.${literal(ultimaClave.orEmpty())}))", "UTF-8")
 
             val url = u("/rest/v1/billmon_kv?select=clave,valor,ts,por,actualizado&clave=not.like.reg:*&clave=not.like.tr:*&clave=not.like.dg:*${if (sinMaquinas) "&clave=not.like.maquinas" else ""}$desdeFiltro$siguiente&order=actualizado.asc,clave.asc&limit=$pagina")
             val (code, txt) = llamar("GET", url, null)

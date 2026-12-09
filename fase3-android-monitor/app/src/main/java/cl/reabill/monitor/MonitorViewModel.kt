@@ -283,7 +283,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 addLog("Cambio de modo de encendido interrumpido: ${e.message}")
-                _modo.value = _modo.value.copy(trabajando = false, mensaje = "Interrumpido: ${e.message}")
+                _modo.value = _modo.value.copy(trabajando = false, mensaje = "Interrumpido: ${explicar(e)}")
             } finally { endOp(); sincronizarPronto() }
         }
     }
@@ -347,7 +347,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 addLog("Cambio de interfaz interrumpido: ${e.message}")
-                _ifaz.value = _ifaz.value.copy(trabajando = false, mensaje = "Interrumpido: ${e.message}")
+                _ifaz.value = _ifaz.value.copy(trabajando = false, mensaje = "Interrumpido: ${explicar(e)}")
             } finally { endOp(); sincronizarPronto() }
         }
     }
@@ -781,15 +781,16 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun cargarFoto(uri: android.net.Uri): android.graphics.Bitmap {
         val cr = getApplication<Application>().contentResolver
+        fun abrir() = cr.openInputStream(uri) ?: throw IllegalStateException("No se pudo abrir la foto")
         val b = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        cr.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it, null, b) }
+        abrir().use { android.graphics.BitmapFactory.decodeStream(it, null, b) }
         var muestra = 1
         while (maxOf(b.outWidth, b.outHeight) / muestra > 2400) muestra *= 2
         val o = android.graphics.BitmapFactory.Options().apply { inSampleSize = muestra }
-        val bmp = cr.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+        val bmp = abrir().use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
             ?: throw IllegalStateException("Foto ilegible")
         val grados = try {
-            cr.openInputStream(uri)!!.use {
+            abrir().use {
                 when (android.media.ExifInterface(it).getAttributeInt(
                     android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
                     android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
@@ -1246,6 +1247,13 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val diagPrefs by lazy { getApplication<Application>().getSharedPreferences("billmon_diag", android.content.Context.MODE_PRIVATE) }
     private fun hoyDiag() = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
 
+    private fun explicar(e: Exception): String = when (e) {
+        is java.io.IOException -> "Se perdió la comunicación (cable o red). Revisa la conexión y vuelve a intentar."
+        is java.util.concurrent.TimeoutException -> "El equipo tardó demasiado en responder. Vuelve a intentar."
+        is SecurityException -> "Falta un permiso del teléfono."
+        else -> "Ocurrió un error inesperado. El detalle quedó en el Registro."
+    }
+
     private fun avisoDiag(err: String) =
         (if (err == "cancelado") "Diagnóstico cancelado." else "El diagnóstico no terminó ($err).") +
             " Para que el billetero salga del modo diagnóstico: sácalo del cashbox, espera 5 segundos y vuélvelo a poner."
@@ -1491,7 +1499,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
                 guardarDiagnosticoNube(r, st, d, auto)
                 sincronizarPronto()
             } catch (e: Exception) {
-                addLog("Diagnóstico interrumpido: ${e.message}"); _diag.value = DiagUi(mensaje = "Interrumpido: ${e.message}"); _diagProg.value = DiagProg(auto = auto, aviso = avisoDiag(e.message ?: "error"))
+                addLog("Diagnóstico interrumpido: ${e.message}"); _diag.value = DiagUi(mensaje = "Interrumpido: ${explicar(e)}"); _diagProg.value = DiagProg(auto = auto, aviso = avisoDiag(explicar(e)))
             } finally { _busy.value = false; endOp() }
         }
     }

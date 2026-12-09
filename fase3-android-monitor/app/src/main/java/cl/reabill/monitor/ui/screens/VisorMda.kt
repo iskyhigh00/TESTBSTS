@@ -135,8 +135,8 @@ internal fun VisorMda(enCatalogo: (String) -> Boolean, onHallado: (String) -> Un
                 ActaButton("Cerrar", onClick = onCerrar, filled = true, height = 44.dp, modifier = Modifier.widthIn(min = 100.dp))
             }
             Row(Modifier.align(Alignment.BottomCenter).padding(24.dp)) {
-                ActaButton("−", onClick = { camara?.let { c -> val zs = c.cameraInfo.zoomState.value; c.cameraControl.setZoomRatio(((zs?.zoomRatio ?: 1f) / 1.4f).coerceAtLeast(zs?.minZoomRatio ?: 1f)) } }, height = 48.dp, modifier = Modifier.widthIn(min = 72.dp).padding(end = 12.dp))
-                ActaButton("+", onClick = { camara?.let { c -> val zs = c.cameraInfo.zoomState.value; c.cameraControl.setZoomRatio(((zs?.zoomRatio ?: 1f) * 1.4f).coerceAtMost(zs?.maxZoomRatio ?: 1f)) } }, height = 48.dp, modifier = Modifier.widthIn(min = 72.dp))
+                ActaButton("−", onClick = { camara?.let { c -> val zs = c.cameraInfo.zoomState.value; c.cameraControl.setZoomRatio(((zs?.zoomRatio ?: 1f) / 1.4f).coerceAtLeast(zs?.minZoomRatio ?: 1f)) } }, antiRebote = false, height = 48.dp, modifier = Modifier.widthIn(min = 72.dp).padding(end = 12.dp))
+                ActaButton("+", onClick = { camara?.let { c -> val zs = c.cameraInfo.zoomState.value; c.cameraControl.setZoomRatio(((zs?.zoomRatio ?: 1f) * 1.4f).coerceAtMost(zs?.maxZoomRatio ?: 1f)) } }, antiRebote = false, height = 48.dp, modifier = Modifier.widthIn(min = 72.dp))
             }
         }
     }

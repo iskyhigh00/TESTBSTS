@@ -249,9 +249,9 @@ fun LabelSheet(vm: MonitorViewModel, onClose: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Copias", style = ActaType.Label, modifier = Modifier.weight(1f))
-                    ActaButton("−", { vm.setLabelPrefs(prefs.copy(copies = (prefs.copies - 1).coerceAtLeast(1))) }, height = 40.dp, modifier = Modifier.width(48.dp))
+                    ActaButton("−", { vm.setLabelPrefs(prefs.copy(copies = (prefs.copies - 1).coerceAtLeast(1))) }, antiRebote = false, height = 40.dp, modifier = Modifier.width(48.dp))
                     Text("${prefs.copies}", style = ActaType.Cell, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    ActaButton("+", { vm.setLabelPrefs(prefs.copy(copies = (prefs.copies + 1).coerceAtMost(10))) }, height = 40.dp, modifier = Modifier.width(48.dp))
+                    ActaButton("+", { vm.setLabelPrefs(prefs.copy(copies = (prefs.copies + 1).coerceAtMost(10))) }, antiRebote = false, height = 40.dp, modifier = Modifier.width(48.dp))
                 }
 
                 }

@@ -28,7 +28,7 @@ class Trab(
                 val ms = s.toLongOrNull() ?: run {
                     val f = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.ROOT)
                     f.timeZone = java.util.TimeZone.getTimeZone("UTC")
-                    f.parse(s.take(19).replace(' ', 'T'))!!.time
+                    (f.parse(s.take(19).replace(' ', 'T')) ?: throw IllegalArgumentException("fecha")).time
                 }
                 java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.ROOT).format(java.util.Date(ms))
             } catch (e: Exception) { s.take(10) }

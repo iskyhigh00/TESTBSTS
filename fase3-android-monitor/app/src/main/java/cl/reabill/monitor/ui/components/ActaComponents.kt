@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -184,10 +185,16 @@ private val ButtonShape = RoundedCornerShape(12.dp)
 fun ActaButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     filled: Boolean = false, enabled: Boolean = true, danger: Boolean = false, height: Dp = 52.dp,
-    textSize: androidx.compose.ui.unit.TextUnit = 14.sp
+    textSize: androidx.compose.ui.unit.TextUnit = 14.sp, antiRebote: Boolean = true
 ) {
+    val actual by rememberUpdatedState(onClick)
+    val ultimo = remember { longArrayOf(0L) }
+    val click: () -> Unit = {
+        val t = android.os.SystemClock.elapsedRealtime()
+        if (!antiRebote || t - ultimo[0] >= 700L) { ultimo[0] = t; actual() }
+    }
     if (Acta.premium) {
-        GradientButton(text, onClick, modifier, filled = filled, enabled = enabled, danger = danger, height = height, textSize = textSize)
+        GradientButton(text, click, modifier, filled = filled, enabled = enabled, danger = danger, height = height, textSize = textSize)
         return
     }
     val edge = if (danger) Acta.Error else Acta.Ink
@@ -196,7 +203,7 @@ fun ActaButton(
             .clip(ButtonShape)
             .background(if (filled) Acta.Ink else Acta.Paper)
             .border(1.dp, edge, ButtonShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = click),
         contentAlignment = Alignment.Center
     ) {
         Text(

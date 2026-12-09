@@ -9,6 +9,7 @@ fun main() {
     testWeekly()
     testLabelModel()
     testRendimiento()
+    testResumenCsv()
     println("OK    puro: todas las comprobaciones terminaron")
 }
 

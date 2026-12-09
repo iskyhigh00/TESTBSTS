@@ -11,7 +11,10 @@ object ResumenCsv {
         series: Collection<String>, mda: (String) -> String?, info: (String) -> FilaInfo?, maquina: (String?) -> FilaMaq?,
         ultima: (String) -> AccountingData?, interfaz: (String) -> Int?
     ): String {
-        fun c(s: String?) = "\"" + (s ?: "").replace("\"", "\"\"") + "\""
+        fun c(s: String?): String {
+            val t = (s ?: "").let { if (it.isNotEmpty() && it[0] in "=+-@") "'$it" else it }
+            return "\"" + t.replace("\"", "\"\"") + "\""
+        }
         val sb = StringBuilder("\uFEFF").append(ENCABEZADO).append("\n")
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
         for (serie in series) {
@@ -19,7 +22,7 @@ object ResumenCsv {
             sb.append(listOf(
                 c(serie), c(m0), c(m?.modelo), c(m?.juego), c(m?.fabricante), c(m?.posicion), c(i?.modelo), c(i?.firmware), c(i?.billSet),
                 c(if (ifz == null) "" else Interfaz.nombre(ifz)), l?.accepted?.toString() ?: "", l?.rejected?.toString() ?: "",
-                l?.let { "%.1f".format(java.util.Locale.US, it.rate) } ?: "", l?.let { fmt.format(java.util.Date(it.timestamp)) } ?: ""
+                l?.takeIf { it.rate.isFinite() }?.let { "%.1f".format(java.util.Locale.US, it.rate) } ?: "", l?.let { fmt.format(java.util.Date(it.timestamp)) } ?: ""
             ).joinToString(";")).append("\n")
         }
         return sb.toString()

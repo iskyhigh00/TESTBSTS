@@ -64,7 +64,12 @@ class RevStore(context: Context) {
         val quienNuevo = d.quien.trim()
         val quienPrevio = if (previa) v.optString("quien").trim() else ""
         n.put("estado", "revisada").put("revisada", ahora)
-        n.put("quien", (if (quienPrevio.isNotEmpty() && !quienPrevio.split(" y ").contains(quienNuevo)) "$quienPrevio y $quienNuevo" else quienNuevo).take(40))
+        n.put("quien", (when {
+            quienNuevo.isEmpty() -> quienPrevio
+            quienPrevio.isEmpty() -> quienNuevo
+            quienPrevio.split(" y ").contains(quienNuevo) -> quienPrevio
+            else -> "$quienPrevio y $quienNuevo"
+        }).take(40))
         n.put("resultado", if (cambiado) "cambiado" else "mismo")
         if (cambiado) n.put("tipo_cambio", if (d.cambiado) (if (d.usado) "usado" else "nuevo") else v.optString("tipo_cambio", "nuevo")) else n.remove("tipo_cambio")
         n.put("calibraste", d.calibraste || (previa && v.optBoolean("calibraste"))).put("limpiaste", d.limpiaste || (previa && v.optBoolean("limpiaste")))

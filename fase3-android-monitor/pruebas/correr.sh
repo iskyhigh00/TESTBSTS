@@ -15,6 +15,6 @@ corre() { # nombre, clase, fuentes...
 A=$D/advance
 corre mdaocr cl.reabill.monitor.MdaOcrTestKt $A/MdaOcrTest.kt $S/MdaOcr.kt $S/WeeklyImport.kt
 corre modo cl.reabill.monitor.ModoTestKt $A/Stubs.kt $A/ModoTest.kt $S/ModoEncendido.kt $S/Diagnostico.kt $S/AdvanceClient.kt $S/ValidatorClient.kt $S/EbdsClient.kt $S/Interfaz.kt $S/AccountingData.kt $S/FirmwareFlasher.kt $S/SoftwareAprobado.kt
-corre puro cl.reabill.monitor.PuroTestKt $A/Stubs.kt $A/PuroTest.kt $A/BackupTest.kt $A/WeeklyTest.kt $A/LabelTest.kt $A/InterfazTest.kt $S/Interfaz.kt $S/AccountingData.kt $S/LabelModel.kt $S/MdaOcr.kt $S/LabelProtocol.kt $S/DemoClient.kt $S/Backup.kt $S/WeeklyImport.kt $S/AdvanceClient.kt $S/ValidatorClient.kt $S/EbdsClient.kt $S/FirmwareFlasher.kt $S/SoftwareAprobado.kt $S/Diagnostico.kt $S/ModoEncendido.kt
+corre puro cl.reabill.monitor.PuroTestKt $A/Stubs.kt $A/PuroTest.kt $A/ResumenCsvTest.kt $S/ResumenCsv.kt $A/BackupTest.kt $A/WeeklyTest.kt $A/LabelTest.kt $A/InterfazTest.kt $S/Interfaz.kt $S/AccountingData.kt $S/LabelModel.kt $S/MdaOcr.kt $S/LabelProtocol.kt $S/DemoClient.kt $S/Backup.kt $S/WeeklyImport.kt $S/AdvanceClient.kt $S/ValidatorClient.kt $S/EbdsClient.kt $S/FirmwareFlasher.kt $S/SoftwareAprobado.kt $S/Diagnostico.kt $S/ModoEncendido.kt
 if bash $D/nube/correr.sh $KT 400 2>&1 | grep -q "NUBE OK"; then echo "OK: nube (servidor Supabase simulado)"; else echo "FALLÓ: nube"; fallas=$((fallas+1)); fi
 echo "---"; [ $fallas -eq 0 ] && echo "TODO EN ORDEN" || echo "$fallas grupo(s) con fallas"; exit $fallas

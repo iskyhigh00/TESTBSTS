@@ -665,15 +665,17 @@ fun ActaApp(vm: MonitorViewModel) {
                     UpdateStrip(v, updateProgress, onInstall = { vm.installUpdate() })
                 }
 
-                Hero(
-                    phase, accounting, connected,
-                    mda = mdaMap[status.serial],
-                    sistema = mdaMap[status.serial]?.let { weekly?.pct(it) },
-                    hayReporte = weekly != null, leyendo = ocr.running,
-                    onEdit = { mdaTexto = mdaMap[status.serial] ?: ""; vm.clearOcr(); showMda = true },
-                    onPhoto = lanzarFoto
-                )
-                IdentityBlock(phase, status.billSet, status.serial, status.model, status.manufacturer, status.firmwareApp)
+                if (phase == Phase.Disconnected) BienvenidaConectar() else {
+                    Hero(
+                        phase, accounting, connected,
+                        mda = mdaMap[status.serial],
+                        sistema = mdaMap[status.serial]?.let { weekly?.pct(it) },
+                        hayReporte = weekly != null, leyendo = ocr.running,
+                        onEdit = { mdaTexto = mdaMap[status.serial] ?: ""; vm.clearOcr(); showMda = true },
+                        onPhoto = lanzarFoto
+                    )
+                    IdentityBlock(phase, status.billSet, status.serial, status.model, status.manufacturer, status.firmwareApp)
+                }
                 val maqTxt = mdaMap[status.serial]?.let { m -> vm.maquinaDe(m)?.let { "Máquina $m · $it" } }
                 if (connected && maqTxt != null) Text(maqTxt, style = ActaType.Label, modifier = Modifier.padding(horizontal = Gutter).padding(top = 8.dp))
                 val falla by vm.falla.collectAsStateWithLifecycle()
@@ -683,48 +685,46 @@ fun ActaApp(vm: MonitorViewModel) {
                 val mdaActual = mdaMap[status.serial]
 
                 Column(Modifier.padding(horizontal = Gutter).padding(top = 16.dp)) {
-
-                    Text("ACCIONES", style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp))
                     val pendAqui = mdaActual?.let { cl.reabill.monitor.Mda.norm(it) }?.let { m -> revPend.firstOrNull { it.mda == m } }
-                    if (connected && pendAqui != null) ActaButton(
-                        "Revisar MDA ${pendAqui.mda}", onClick = { revisando = pendAqui.mda }, filled = true,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                    )
+                    if (connected) {
+                        Text("BILLETERO", style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp))
+                        if (pendAqui != null) ActaButton(
+                            "Revisar MDA ${pendAqui.mda}", onClick = { revisando = pendAqui.mda }, filled = true,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ActaButton("Cargar bill-set", onClick = { showFlash = true }, enabled = !busy, modifier = Modifier.weight(1f))
+                            if (mdaActual != null) ActaButton("Cambio de billetero", onClick = { vm.abrirCambio() }, enabled = !busy, modifier = Modifier.weight(1f))
+                        }
+                        val verDiag = acceso.admin && kind == cl.reabill.monitor.FirmwareFile.KIND_ADVANCE
+                        val verCal = acceso.puede(cl.reabill.monitor.Proc.CALIBRAR)
+                        if (verDiag || verCal) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (verDiag) ActaButton(
+                                "Diagnóstico", onClick = { showDiag = true }, enabled = !busy,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (verCal) HoldButton(
+                                "Calibrar", "mantener presionado",
+                                onArmed = { calMarker = log.firstOrNull(); showCal = true; vm.startCalibration() },
+                                enabled = !busy && acceso.puede(cl.reabill.monitor.Proc.LEER), modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Text("MÁQUINA Y BITÁCORA", style = ActaType.Label, modifier = Modifier.padding(top = if (connected) 18.dp else 0.dp, bottom = 8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ActaButton(
+                        if (connected) ActaButton(
                             if (printUi.printing) "Imprimiendo…" else "Imprimir etiqueta",
-                            onClick = printNow, filled = pendAqui == null || !connected,
+                            onClick = printNow, filled = pendAqui == null,
                             enabled = acceso.puede(cl.reabill.monitor.Proc.IMPRIMIR) && accounting != null && !printUi.printing, modifier = Modifier.weight(1f)
                         )
                         ActaButton(
-                            "Cargar bill-set", onClick = { showFlash = true },
-                            enabled = connected && !busy, modifier = Modifier.weight(1f)
+                            "Máquinas", onClick = { filtroLista = ""; soloRevisar = false; vm.clearOcr(); showLista = true },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     if (printUi.message.isNotEmpty()) {
                         Text(printUi.message, style = ActaType.Label, modifier = Modifier.padding(top = 8.dp))
                     }
-                    val verDiag = acceso.admin && kind == cl.reabill.monitor.FirmwareFile.KIND_ADVANCE
-                    val verCal = connected && acceso.puede(cl.reabill.monitor.Proc.CALIBRAR)
-                    if (verDiag || verCal) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (verDiag) ActaButton(
-                            "Diagnóstico", onClick = { showDiag = true }, enabled = connected && !busy,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (verCal) HoldButton(
-                            "Calibrar", "mantener presionado",
-                            onArmed = { calMarker = log.firstOrNull(); showCal = true; vm.startCalibration() },
-                            enabled = !busy && acceso.puede(cl.reabill.monitor.Proc.LEER), modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (connected && mdaActual != null) ActaButton(
-                        "Cambio de billetero", onClick = { vm.abrirCambio() }, enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-                    )
-                    ActaButton(
-                        "Máquinas", onClick = { filtroLista = ""; soloRevisar = false; vm.clearOcr(); showLista = true },
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-                    )
                     TareasStrip(
                         porRevisar = revPend.size, etiquetas = etqPend.size,
                         onRevisar = { filtroLista = ""; soloRevisar = true; vm.clearOcr(); showLista = true },
@@ -749,7 +749,7 @@ fun ActaApp(vm: MonitorViewModel) {
                 cambio?.let { CambioBilleteroDialog(vm, it) }
                 if (showModo) ModoDialog(vm, modo, status.serial, modoSel, onSel = { modoSel = it }, onClose = { showModo = false })
 
-                AccountingSection(
+                if (connected || accounting != null || history.isNotEmpty()) AccountingSection(
                     acc = accounting, history = history, phase = phase, connected = connected,
                     sistema = if (connected) mdaActual?.let { m -> weekly?.conteo(m)?.let { SisCols(it.first, it.second, weekly?.pct(m), weekly?.fecha.orEmpty()) } } else null,
                     onRead = { vm.readAccounting() }, onReset = { showReset = true }, puedeBorrar = acceso.puede(cl.reabill.monitor.Proc.BORRAR),

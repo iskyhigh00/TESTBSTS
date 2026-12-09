@@ -42,6 +42,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -115,11 +119,25 @@ internal fun AccountingSection(
 ) {
     val prev = acc?.let { previousSnapshot(it, history) }
     SectionHeader("Contabilidad") {
-        ActaButton(
-            if (phase == Phase.ReadingAccounting) "Leyendo…" else "Leer",
-            onClick = onRead, enabled = puedeLeer && connected && !phase.isBusy,
-            height = 36.dp, modifier = Modifier.padding(vertical = 5.dp).widthIn(min = 96.dp)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ActaButton(
+                if (phase == Phase.ReadingAccounting) "Leyendo…" else "Leer",
+                onClick = onRead, enabled = puedeLeer && connected && !phase.isBusy,
+                height = 36.dp, modifier = Modifier.padding(vertical = 5.dp).widthIn(min = 96.dp)
+            )
+            if (puedeBorrar) {
+                var menu by remember { mutableStateOf(false) }
+                Box(Modifier.padding(start = 8.dp)) {
+                    ActaButton(
+                        "⋯", onClick = { menu = true }, antiRebote = false, enabled = connected && !phase.isBusy, height = 36.dp,
+                        modifier = Modifier.padding(vertical = 5.dp).widthIn(min = 48.dp).semantics { contentDescription = "Más opciones de la contabilidad" }
+                    )
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Borrar contabilidad…", color = Acta.Error) }, onClick = { menu = false; onReset() })
+                    }
+                }
+            }
+        }
     }
     Column(Modifier.padding(horizontal = Gutter)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
@@ -148,13 +166,6 @@ internal fun AccountingSection(
             }
             if (sistema != null) {
                 Text("Sistema: semana ${sistema.fecha.ifEmpty { "sin fecha" }}", style = ActaType.Label.copy(color = Acta.Sistema), modifier = Modifier.padding(top = 4.dp))
-            }
-            if (puedeBorrar) {
-                Spacer(Modifier.height(10.dp))
-                ActaButton(
-                    "Borrar contabilidad", onClick = onReset, danger = true, height = 44.dp,
-                    enabled = connected && !phase.isBusy, modifier = Modifier.fillMaxWidth()
-                )
             }
         }
     }

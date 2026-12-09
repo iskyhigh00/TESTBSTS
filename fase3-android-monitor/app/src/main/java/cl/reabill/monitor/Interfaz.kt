@@ -20,15 +20,16 @@ object Interfaz {
         if (bloque.size == BLOQUE || bloque.size == BLOQUE_LARGO) bloque[OFFSET].toInt() and 0xFF else null
 
     fun ponerEnBloque(bloque: ByteArray, valor: Int): ByteArray {
-        require(bloque.size == BLOQUE) { "el bloque de configuración debe tener $BLOQUE bytes" }
+        require(bloque.size == BLOQUE || bloque.size == BLOQUE_LARGO) { "el bloque de configuración debe tener $BLOQUE o $BLOQUE_LARGO bytes" }
         require(valor in VALORES) { "interfaz desconocida: $valor" }
         return bloque.copyOf().also { it[OFFSET] = valor.toByte() }
     }
 
     fun soloCambioEsperado(antes: ByteArray, despues: ByteArray, valor: Int): Boolean {
-        if (antes.size != BLOQUE || despues.size != BLOQUE) return false
-        for (i in 0 until BLOQUE) {
-            if (i in RECALCULADOS) continue
+        if (antes.size != despues.size || (antes.size != BLOQUE && antes.size != BLOQUE_LARGO)) return false
+        val tolerados = if (antes.size == BLOQUE) RECALCULADOS.toSet() else ModoEncendido.TOLERADOS_1024
+        for (i in antes.indices) {
+            if (i in tolerados) continue
             val esperado = if (i == OFFSET) valor.toByte() else antes[i]
             if (despues[i] != esperado) return false
         }

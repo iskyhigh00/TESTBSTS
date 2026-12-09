@@ -56,4 +56,17 @@ fun main() {
     mala = true; esc2 = 0
     val (ok4, n4) = c2.writeModo(0x43, permitir1024 = true)
     mc(!ok4 && n4.contains("otros bytes") && esc2 == 2 && cfg2[15].toInt() == 0x42, "si otro byte cambia, vuelve al modo anterior (2 escrituras): $n4")
+    // interfaz con bloque de 1024 B: sin permiso no se ofrece ni escribe; con permiso escribe, verifica y tolera 517/542/543
+    val c3 = AdvanceClient(u2); c3.readModo()
+    mc(c3.interfacesPermitidas(2, "X")!!.isEmpty(), "interfaz 1024 B: sin permiso no se ofrece")
+    esc2 = 0; mala = false
+    val (oi0, ni0) = c3.writeInterface(1)
+    mc(!oi0 && esc2 == 0, "interfaz 1024 B: sin permiso no escribe: $ni0")
+    c3.permitir1024 = true
+    mc(c3.interfacesPermitidas(2, "X") == null, "interfaz 1024 B: con permiso (admin) se ofrece")
+    val (oi1, ni1) = c3.writeInterface(1)
+    mc(oi1 && ni1 == "verificado" && cfg2[16].toInt() == 1 && esc2 == 1, "interfaz 1024 B: escribe y verifica (tolera el checksum): $ni1")
+    mala = true; esc2 = 0
+    val (oi2, ni2) = c3.writeInterface(3)
+    mc(!oi2 && ni2.contains("otros bytes") && esc2 == 2 && cfg2[16].toInt() == 1, "interfaz 1024 B: si otro byte cambia, vuelve a la anterior: $ni2")
 }

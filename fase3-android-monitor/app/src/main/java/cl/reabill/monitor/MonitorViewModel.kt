@@ -115,7 +115,8 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val _diag = MutableStateFlow(DiagUi())
     val diag: StateFlow<DiagUi> = _diag
 
-    fun interfacesPermitidas(): List<Int> = soloTaller(mei?.interfacesPermitidas(_ifaz.value.valor, _status.value.model) ?: Interfaz.VALORES)
+    fun interfacesPermitidas(): List<Int> { (mei as? AdvanceClient)?.permitir1024 = nube.esAdmin; return interfacesPermitidasBase() }
+    private fun interfacesPermitidasBase(): List<Int> = soloTaller(mei?.interfacesPermitidas(_ifaz.value.valor, _status.value.model) ?: Interfaz.VALORES)
 
     /** Stand-alone solo se usa en el taller: solo el admin puede elegirla (un técnico en el piso no). */
     private fun soloTaller(l: List<Int>): List<Int> = if (nube.esAdmin) l else l.filter { it != Interfaz.STAND_ALONE }
@@ -327,6 +328,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         uso("accion.interfaz")
         if (!puede(Proc.INTERFAZ)) { addLog("Cambiar la interfaz es del admin."); return }
         val client = mei ?: run { addLog("Conecta el equipo primero."); return }
+        (client as? AdvanceClient)?.permitir1024 = nube.esAdmin
         if (!client.supportsInterface) { addLog("Este equipo no permite cambiar la interfaz."); return }
         if (valor !in Interfaz.VALORES) return
         if (valor !in soloTaller(client.interfacesPermitidas(_ifaz.value.valor, _status.value.model) ?: Interfaz.VALORES)) {

@@ -129,8 +129,13 @@ class AdvanceClient(private val usb: UsbSerialManager) : ValidatorClient {
     /** Bit 0x0008 de la primera palabra: visto en todos los arranques con falla (0x000A) y nunca en billeteros sanos (0x0001 / 0x0002). Señal observada, no documentada. */
     fun enFalla(palabra1: Int): Boolean = (palabra1 and 0x0008) != 0
 
-    override fun interfacesPermitidas(actual: Int?, modelo: String): List<Int>? =
-        if ((lastConfigBlock?.size ?: Interfaz.BLOQUE) != Interfaz.BLOQUE) emptyList() else null
+    /** Admin: permite también el bloque de 1024 B (EXPERIMENTAL, sin captura de STS escribiéndolo). */
+    @Volatile var permitir1024: Boolean = false
+
+    override fun interfacesPermitidas(actual: Int?, modelo: String): List<Int>? {
+        val n = lastConfigBlock?.size ?: Interfaz.BLOQUE
+        return if (n == Interfaz.BLOQUE || (n == Interfaz.BLOQUE_LARGO && permitir1024)) null else emptyList()
+    }
 
     @Volatile var lastBeginResp: String = ""
 
@@ -185,7 +190,7 @@ class AdvanceClient(private val usb: UsbSerialManager) : ValidatorClient {
     override fun writeInterface(valor: Int): Pair<Boolean, String> {
         if (valor !in Interfaz.VALORES) return false to "interfaz desconocida: $valor"
         val antes = readConfigBlock() ?: return false to "No se pudo leer la configuración: no se escribió nada."
-        if (antes.size != Interfaz.BLOQUE) return false to "Este equipo usa un bloque de configuración de ${antes.size} bytes: el cambio de interfaz solo está probado con el de ${Interfaz.BLOQUE}. No se escribió nada."
+        if (antes.size != Interfaz.BLOQUE && !(permitir1024 && antes.size == Interfaz.BLOQUE_LARGO)) return false to "Este equipo usa un bloque de configuración de ${antes.size} bytes: el cambio de interfaz solo está probado con el de ${Interfaz.BLOQUE}. No se escribió nada."
         val nuevo = Interfaz.ponerEnBloque(antes, valor)
         val (ack, notas) = exchange(0x24, nuevo) { it.size == 10 && (it[2].toInt() and 0x7F) == 0x24 }
         if (ack == null) return false to "El equipo no confirmó la escritura. $notas".trim()
@@ -194,7 +199,13 @@ class AdvanceClient(private val usb: UsbSerialManager) : ValidatorClient {
         val despues = readConfigBlock() ?: return false to "Escritura confirmada, pero no se pudo releer para verificar."
         val leido = Interfaz.leer(despues)
         if (leido != valor) return false to "Quedó en ${Interfaz.nombre(leido)}, no en ${Interfaz.nombre(valor)}."
-        if (!Interfaz.soloCambioEsperado(antes, despues, valor)) return false to "La interfaz cambió, pero otros bytes de la configuración también: revisa el equipo."
+        if (!Interfaz.soloCambioEsperado(antes, despues, valor)) {
+            val aviso = "La interfaz cambió, pero otros bytes de la configuración también: revisa el equipo."
+            if (antes.size != Interfaz.BLOQUE_LARGO) return false to aviso
+            val (ack2, _) = exchange(0x24, antes) { it.size == 10 && (it[2].toInt() and 0x7F) == 0x24 }
+            val vuelta = if (ack2 != null && esperarLibre(25_000)) readConfigBlock()?.let { Interfaz.leer(it) } else null
+            return false to aviso + if (vuelta == Interfaz.leer(antes)) " Se volvió a la interfaz anterior (${Interfaz.nombre(vuelta)})." else " No pude confirmar la vuelta a la interfaz anterior: revisa el equipo."
+        }
         return true to "verificado"
     }
 

@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.3.3" to listOf(
+            "El admin ya puede cambiar la interfaz también en los equipos con configuración de 1024 bytes (Software 286108530). Es EXPERIMENTAL: se verifica releyendo y, si otro byte cambia, se vuelve a la interfaz anterior.",
+        ),
         "3.3.2" to listOf(
             "Preferencias reordenadas: lo de administración y datos queda en grupos que se abren y cierran (+/−). Nuevo grupo «Uso de la app» (admin): cuenta en este teléfono cuántas veces abres cada pantalla y usas cada acción, para ordenar la app según lo que más usas.",
         ),

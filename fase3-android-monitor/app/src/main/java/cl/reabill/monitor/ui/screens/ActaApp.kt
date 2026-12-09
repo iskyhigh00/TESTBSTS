@@ -319,6 +319,7 @@ fun ActaApp(vm: MonitorViewModel) {
                         )
                     )
                     Text("Nueva interfaz", style = ActaType.Label, modifier = Modifier.padding(top = 14.dp))
+                    if (vm.modo.value.experimental && vm.interfacesPermitidas().isNotEmpty()) Text("EXPERIMENTAL (bloque de 1024 bytes).", style = ActaType.Label.copy(color = Acta.Error), modifier = Modifier.padding(top = 6.dp))
                     if (vm.interfacesPermitidas().isEmpty()) Text("Para este equipo no hay ningún cambio de interfaz probado.", style = ActaType.Body.copy(color = Acta.Ink2), modifier = Modifier.padding(top = 6.dp))
                     androidx.compose.foundation.layout.FlowRow(
                         Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),

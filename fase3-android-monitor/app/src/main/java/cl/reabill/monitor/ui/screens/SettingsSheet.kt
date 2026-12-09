@@ -270,7 +270,7 @@ internal fun SettingsSheet(
 
                 if (acceso.admin) PrefGroup("Respaldo") {
                     var importar by remember { mutableStateOf(false) }
-                    Text("Exportar guarda un archivo con los datos de BILLMON. Importar los reemplaza por los del archivo.", style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp))
+                    Text("Exportar guarda un archivo con los datos de BILLMON. Importar suma lo que falte (lecturas, máquinas y registro) y no borra nada.", style = ActaType.Label, modifier = Modifier.padding(bottom = 8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ActaButton("Exportar", onClick = onExport, height = 46.dp, modifier = Modifier.weight(1f))
                         ActaButton("Importar", onClick = { importar = true }, height = 46.dp, modifier = Modifier.weight(1f))
@@ -278,7 +278,7 @@ internal fun SettingsSheet(
                     if (importar) AlertDialog(
                         onDismissRequest = { importar = false },
                         title = { Text("¿Importar un respaldo?") },
-                        text = { Text("Los datos actuales de este teléfono se reemplazan por los del archivo que elijas.") },
+                        text = { Text("Se suman a este teléfono las lecturas, máquinas y líneas de registro del archivo que falten. No se borra ni se pisa nada.") },
                         confirmButton = { ActaButton("Elegir archivo", onClick = { importar = false; onImport() }, danger = true, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) },
                         dismissButton = { ActaButton("Cancelar", onClick = { importar = false }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
                     )

@@ -167,9 +167,9 @@ internal fun Hero(
         else { avance.snapTo(0f); avance.animateTo(1f, tween(800, easing = FastOutSlowInEasing)) }
     }
     val fault = phase == Phase.NoResponse
-    val ar = if (acc == null) "—" else "${fmtRate(acc.rate * avance.value)}\u00A0%"
+    val ar = if (acc == null || acc.inserted == 0) "—" else "${fmtRate(acc.rate * avance.value)}\u00A0%"
     val sentence = when {
-        acc != null && acc.inserted == 0 -> "No hay billetes insertados en la contabilidad."
+        acc != null && acc.inserted == 0 -> "Sin billetes contados: la contabilidad está en cero (se borró o el billetero es nuevo)."
         acc != null -> "${fmtInt(acc.accepted)} de ${fmtInt(acc.inserted)} billetes insertados fueron aceptados."
         phase == Phase.Disconnected -> "Sin billetero conectado."
         phase == Phase.ReadingAccounting -> "Leyendo la contabilidad del equipo…"

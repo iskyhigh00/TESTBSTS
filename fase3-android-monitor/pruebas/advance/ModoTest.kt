@@ -42,7 +42,7 @@ fun main() {
     u2.responder = { req ->
         when (req[2].toInt() and 0x7F) {
             0x23 -> listOf(resp(0x23, cfg2))
-            0x24 -> { esc2++; for (i in 0 until 1024) cfg2[i] = req[4 + i]; cfg2[542] = (cfg2[15] + 7).toByte(); cfg2[543] = (cfg2[15] + 9).toByte(); if (mala && esc2 == 1) cfg2[100] = (cfg2[100] + 1).toByte(); listOf(resp(0x24, ByteArray(0))) }
+            0x24 -> { esc2++; for (i in 0 until 1024) cfg2[i] = req[4 + i]; cfg2[252] = (cfg2[15] + 3).toByte(); cfg2[253] = (cfg2[16] + 5).toByte(); cfg2[542] = (cfg2[15] + 7).toByte(); cfg2[543] = (cfg2[15] + 9).toByte(); if (mala && esc2 == 1) cfg2[100] = (cfg2[100] + 1).toByte(); listOf(resp(0x24, ByteArray(0))) }
             0x01 -> listOf(resp(0x01, ByteArray(0)))
             else -> emptyList()
         }

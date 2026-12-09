@@ -6,7 +6,7 @@ object ModoEncendido {
     val VALORES = listOf(0x41, 0x42, 0x43, 0x44)
     val RECALCULADOS = Interfaz.RECALCULADOS
     /** Bloque de 1024 B (sin captura de STS escribiéndolo): bytes que se vieron cambiar solos entre lecturas del mismo equipo (517 y el checksum 542-543). */
-    val TOLERADOS_1024 = setOf(517, 542, 543)
+    val TOLERADOS_1024 = setOf(252, 253, 517, 542, 543)
 
     fun nombre(v: Int?): String = if (v == null) "—" else if (v in VALORES) v.toChar().toString() else "Desconocido ($v)"
 

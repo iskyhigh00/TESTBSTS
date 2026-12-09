@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.3.4" to listOf(
+            "Con la captura de STS del Software 286108530 se corrigió la verificación del cambio de modo de encendido (y de interfaz) en equipos de 1024 bytes: el equipo recalcula los bytes 252-253 al guardar y antes la app lo tomaba como un error y deshacía el cambio.",
+        ),
         "3.3.3" to listOf(
             "El admin ya puede cambiar la interfaz también en los equipos con configuración de 1024 bytes (Software 286108530). Es EXPERIMENTAL: se verifica releyendo y, si otro byte cambia, se vuelve a la interfaz anterior.",
         ),

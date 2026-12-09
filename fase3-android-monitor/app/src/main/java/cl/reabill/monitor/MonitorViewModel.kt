@@ -56,6 +56,15 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val cambiandoCuenta: Boolean get() = cambioCuenta.enCurso
     private val usb = UsbSerialManager(app.applicationContext)
     private val store = AccountingStore(app.applicationContext)
+    private val usoStore by lazy {
+        val sp = getApplication<Application>().getSharedPreferences("billmon_uso", android.content.Context.MODE_PRIVATE)
+        UsoStore({ sp.getString("uso", null) }, { sp.edit().putString("uso", it).apply() })
+    }
+    fun uso(clave: String) { try { usoStore.registrar(clave) } catch (_: Exception) { } }
+    fun usoFilas() = usoStore.filas()
+    fun usoDesde() = usoStore.desde()
+    fun usoDiasActivos() = usoStore.diasActivos()
+    fun usoBorrar() = usoStore.borrar()
     private val nube by lazy { Nube(app.applicationContext, mdaStore, store) }
     private var mei: ValidatorClient? = null
 
@@ -126,6 +135,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         appendToFile(System.currentTimeMillis(), "──── BILLMON v$APP_VERSION iniciada ────")
         viewModelScope.launch(Dispatchers.IO) { Updater.cleanupDownloads(getApplication()) }
         checkForUpdate()
+        uso("app.abrir")
         refreshLibrary()
     }
 
@@ -233,7 +243,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
 
     private var connectRetries = 0
 
-    fun connect() { if (_demo.value) return; if (!exigir(Proc.LEER)) return; connectRetries = 0; doConnect() }
+    fun connect() { if (_demo.value) return; uso("accion.conectar"); if (!exigir(Proc.LEER)) return; connectRetries = 0; doConnect() }
 
     fun requiereUsuario(): Boolean = nube.requiereUsuario
 
@@ -259,6 +269,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cambiarModo(valor: Int) {
+        uso("accion.modo")
         if (!puede(Proc.INTERFAZ)) { addLog("Cambiar el modo de encendido es del admin."); return }
         val client = mei as? AdvanceClient ?: run { addLog("Conecta un SC Advance primero."); return }
         if (valor !in ModoEncendido.VALORES) return
@@ -313,6 +324,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cambiarInterfaz(valor: Int) {
+        uso("accion.interfaz")
         if (!puede(Proc.INTERFAZ)) { addLog("Cambiar la interfaz es del admin."); return }
         val client = mei ?: run { addLog("Conecta el equipo primero."); return }
         if (!client.supportsInterface) { addLog("Este equipo no permite cambiar la interfaz."); return }
@@ -432,6 +444,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun revisarBilletero(mda: String, d: RevDatos) {
+        uso("accion.revisar")
         if (!sesionOperativa()) return
         val quien = nube.nombre ?: nube.email
         val datos = RevDatos(quien, d.cambiado, d.usado, d.calibraste, d.limpiaste, d.variant, d.pieza, d.firmware, d.modelo)
@@ -530,6 +543,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun sincronizarAhora(manual: Boolean = true) {
+        if (manual) uso("accion.sincronizar")
         if (cambiandoCuenta) return
         if (!nube.disponible || nube.email.isEmpty()) { if (manual) nubeEstado(false, "Conecta una cuenta primero."); return }
         if (_nube.value.trabajando) return
@@ -736,6 +750,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setMda(texto: String) {
+        uso("accion.mda")
         if (!exigir(Proc.LEER)) return
         val serie = _status.value.serial
         if (serie.isBlank() || serie == "—") { addLog("Sin serie del equipo: no se puede guardar el N° de máquina."); return }
@@ -749,6 +764,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importWeekly(uri: android.net.Uri) {
+        uso("accion.semanal")
         if (!exigirAdmin()) return
         viewModelScope.launch {
             try {
@@ -1022,6 +1038,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resetAccounting() {
+        uso("accion.borrar")
         if (!puede(Proc.BORRAR)) { addLog("Borrar la contabilidad es del admin."); return }
         val client = mei ?: run { addLog("Conecta el equipo primero."); return }
         if (!client.supportsReset) {
@@ -1069,6 +1086,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var calibrating = false
 
     fun startCalibration() {
+        uso("accion.calibrar")
         if (!puede(Proc.CALIBRAR)) { addLog("Calibrar es del admin."); return }
         val client = mei ?: run { addLog("Conecta el equipo primero."); return }
         if (!beginOp()) { ocupado(); return }
@@ -1434,6 +1452,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun leerDiagnostico(auto: Boolean = false, reservada: Boolean = false) {
+        if (!auto) uso("accion.diagnostico")
         if (!auto && !exigirAdmin()) return
         val adv = mei as? AdvanceClient
         if (adv == null || !_connected.value || _demo.value) { if (reservada) endOp(); if (!auto) _diag.value = DiagUi(mensaje = "Conecta un SC Advance primero."); return }
@@ -1534,6 +1553,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startFlash() {
+        uso("accion.flasheo")
         if (!sesionOperativa()) return
         val f = _flash.value.file ?: return
         if (flashing || _flash.value.running) return
@@ -1636,6 +1656,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     fun labelConnectLast() { if (exigir(Proc.IMPRIMIR)) etiquetas.labelConnectLast() }
     fun labelForget() { if (exigirAdmin()) etiquetas.labelForget() }
     fun labelPrint() {
+        uso("accion.imprimir")
         if (!exigir(Proc.IMPRIMIR)) return
         if (!impresoraCompartidaLista()) return
         etiquetas.labelPrint()
@@ -1660,6 +1681,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun exportBackup(uri: android.net.Uri) {
+        uso("accion.exportar")
         if (!exigirAdmin()) return
         viewModelScope.launch {
             try {
@@ -1683,6 +1705,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importBackup(uri: android.net.Uri) {
+        uso("accion.importar")
         if (!exigirAdmin()) return
         viewModelScope.launch {
             try {

@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.3.2" to listOf(
+            "Preferencias reordenadas: lo de administración y datos queda en grupos que se abren y cierran (+/−). Nuevo grupo «Uso de la app» (admin): cuenta en este teléfono cuántas veces abres cada pantalla y usas cada acción, para ordenar la app según lo que más usas.",
+        ),
         "3.3.1" to listOf(
             "Se quitaron los textos de instrucciones y explicaciones de las pantallas: queda lo mínimo.",
         ),

@@ -271,6 +271,11 @@ fun ActaApp(vm: MonitorViewModel) {
     var showCal by remember { mutableStateOf(false) }
     var showDiag by remember { mutableStateOf(false) }
     var showFlash by remember { mutableStateOf(false) }
+    listOf(
+        "mda" to showMda, "buscar" to showBuscar, "lista" to showLista, "cambios" to showCambios, "interfaz" to showIfaz, "modo" to showModo,
+        "etiquetas" to showEtq, "impresora" to showLabel, "preferencias" to showSettings, "visor" to showVisor, "historial" to showHistory,
+        "borrar" to showReset, "calibracion" to showCal, "diagnostico" to showDiag, "flasheo" to showFlash
+    ).forEach { (nombre, abierta) -> androidx.compose.runtime.LaunchedEffect(abierta) { if (abierta) vm.uso("pantalla.$nombre") } }
     var calMarker by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(connected) { if (!connected) { showCal = false; showDiag = false } }

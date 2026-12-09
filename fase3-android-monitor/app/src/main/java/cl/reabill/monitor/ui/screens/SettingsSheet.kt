@@ -84,6 +84,7 @@ import cl.reabill.monitor.APP_VERSION
 import cl.reabill.monitor.AccountingData
 import cl.reabill.monitor.FirmwareFile
 import cl.reabill.monitor.MonitorViewModel
+import cl.reabill.monitor.UsoStore
 import cl.reabill.monitor.ui.Phase
 import cl.reabill.monitor.ui.components.ActaButton
 import cl.reabill.monitor.ui.components.ActaChip
@@ -167,6 +168,24 @@ internal fun SettingsSheet(
                     )
                 }
 
+                if (acceso.puede(cl.reabill.monitor.Proc.BILLSET)) PrefGroup("Archivos de firmware") {
+                    val lib by vm.library.collectAsStateWithLifecycle()
+                    val msgArch by vm.archivosMsg.collectAsStateWithLifecycle()
+                    val elegir = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) vm.agregarFirmwares(uris) }
+                    ActaButton("Agregar archivos", onClick = { elegir.launch(arrayOf("*/*")) }, filled = true, height = 46.dp, modifier = Modifier.fillMaxWidth())
+                    if (msgArch.isNotEmpty()) Text(msgArch, style = ActaType.Label, modifier = Modifier.padding(top = 6.dp))
+                    lib.forEach { f ->
+                        Hairline(Modifier.padding(top = 8.dp))
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(f.name, style = ActaType.Body)
+                                Text(f.software?.let { s -> "Software · Boot ${s.boot} · aplicación ${s.app}" + if (!s.probado) " · no probado" else "" } ?: "Bill-set #${f.label}", style = ActaType.Label)
+                            }
+                            ActaButton("Quitar", onClick = { vm.removeFromLibrary(f) }, danger = true, height = 36.dp, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+
                 PrefGroup("Impresora de etiquetas") {
                     Text(
                         (if (prefs.lastName.isNotEmpty()) "Guardada: ${prefs.lastName}" else "Sin impresora guardada") + if (acceso.admin) "" else " (la define el admin)",
@@ -193,27 +212,9 @@ internal fun SettingsSheet(
                     ActaButton("Historial de versiones", onClick = onChangelog, height = 46.dp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
 
-                if (acceso.puede(cl.reabill.monitor.Proc.BILLSET)) PrefGroup("Archivos de firmware") {
-                    val lib by vm.library.collectAsStateWithLifecycle()
-                    val msgArch by vm.archivosMsg.collectAsStateWithLifecycle()
-                    val elegir = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) vm.agregarFirmwares(uris) }
-                    ActaButton("Agregar archivos", onClick = { elegir.launch(arrayOf("*/*")) }, filled = true, height = 46.dp, modifier = Modifier.fillMaxWidth())
-                    if (msgArch.isNotEmpty()) Text(msgArch, style = ActaType.Label, modifier = Modifier.padding(top = 6.dp))
-                    lib.forEach { f ->
-                        Hairline(Modifier.padding(top = 8.dp))
-                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(f.name, style = ActaType.Body)
-                                Text(f.software?.let { s -> "Software · Boot ${s.boot} · aplicación ${s.app}" + if (!s.probado) " · no probado" else "" } ?: "Bill-set #${f.label}", style = ActaType.Label)
-                            }
-                            ActaButton("Quitar", onClick = { vm.removeFromLibrary(f) }, danger = true, height = 36.dp, modifier = Modifier.padding(start = 8.dp))
-                        }
-                    }
-                }
-
                 if (acceso.admin) Seccion("Administración")
 
-                if (acceso.admin) PrefGroup("Permisos de técnicos") {
+                if (acceso.admin) PrefGroup("Permisos de técnicos", plegable = true) {
                     val tecnicos = vm.tecnicos()
                     tecnicos.forEachIndexed { i, u ->
                         if (i > 0) Hairline(Modifier.padding(vertical = 10.dp))
@@ -230,7 +231,7 @@ internal fun SettingsSheet(
                     }
                 }
 
-                if (acceso.admin) PrefGroup("Billeteros por revisar") {
+                if (acceso.admin) PrefGroup("Billeteros por revisar", plegable = true) {
                     val pend by vm.revPendientes.collectAsStateWithLifecycle()
                     var confirmar by remember { mutableStateOf(false) }
                     var resultado by remember { mutableStateOf("") }
@@ -245,12 +246,36 @@ internal fun SettingsSheet(
                     )
                 }
 
-                if (acceso.admin) PrefGroup("Resumen de billeteros") {
+                if (acceso.admin) PrefGroup("Uso de la app", plegable = true) {
+                    var rev by remember { mutableStateOf(0) }
+                    var borrarU by remember { mutableStateOf(false) }
+                    val filas = remember(rev) { vm.usoFilas() }
+                    val fmt = java.text.SimpleDateFormat("dd-MM", java.util.Locale.getDefault())
+                    val desde = vm.usoDesde()
+                    Text(if (desde == 0L) "Sin datos todavía." else "Desde ${java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.getDefault()).format(java.util.Date(desde))} · ${vm.usoDiasActivos()} días con uso", style = ActaType.Label, modifier = Modifier.padding(bottom = 6.dp))
+                    filas.take(20).forEach { f ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(UsoStore.nombre(f.clave), style = ActaType.Body, modifier = Modifier.weight(1f))
+                            Text("${f.veces} · ${f.dias} d · ${fmt.format(java.util.Date(f.ultima))}", style = ActaType.Label)
+                        }
+                    }
+                    if (filas.isNotEmpty()) ActaButton("Borrar datos de uso", onClick = { borrarU = true }, danger = true, height = 46.dp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    if (borrarU) AlertDialog(
+                        onDismissRequest = { borrarU = false },
+                        title = { Text("¿Borrar los datos de uso?") },
+                        confirmButton = { ActaButton("Borrar", onClick = { borrarU = false; vm.usoBorrar(); rev++ }, danger = true, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) },
+                        dismissButton = { ActaButton("Cancelar", onClick = { borrarU = false }, height = 44.dp, modifier = Modifier.widthIn(min = 110.dp)) }
+                    )
+                }
+
+                if (acceso.admin) Seccion("Datos")
+
+                if (acceso.admin) PrefGroup("Resumen de billeteros", plegable = true) {
                     ActaButton("Guardar resumen (CSV)", onClick = onExportResumen, height = 46.dp, modifier = Modifier.fillMaxWidth())
                     ActaButton("Bajar diagnósticos de la nube (CSV)", onClick = onExportDiag, height = 46.dp, modifier = Modifier.fillMaxWidth())
                 }
 
-                if (acceso.admin) PrefGroup("Respaldo") {
+                if (acceso.admin) PrefGroup("Respaldo", plegable = true) {
                     var importar by remember { mutableStateOf(false) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ActaButton("Exportar", onClick = onExport, height = 46.dp, modifier = Modifier.weight(1f))
@@ -264,7 +289,7 @@ internal fun SettingsSheet(
                     )
                 }
 
-                if (acceso.admin) PrefGroup("Tramas USB (para análisis)") {
+                if (acceso.admin) PrefGroup("Tramas USB (para análisis)", plegable = true) {
                     val grabando by vm.trazaActiva.collectAsStateWithLifecycle()
                     var borrarT by remember { mutableStateOf(false) }
                     var rev by remember { mutableStateOf(0) }
@@ -301,17 +326,27 @@ internal fun Seccion(title: String) {
 }
 
 @Composable
-internal fun PrefGroup(title: String, content: @Composable () -> Unit) {
+internal fun PrefGroup(title: String, plegable: Boolean = false, content: @Composable () -> Unit) {
+    var abierto by remember { mutableStateOf(!plegable) }
+    val cabecera: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth().then(if (plegable) Modifier.heightIn(min = 48.dp).clickable { abierto = !abierto } else Modifier),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, style = ActaType.Section, modifier = Modifier.weight(1f).padding(vertical = if (plegable) 0.dp else 8.dp))
+            if (plegable) Text(if (abierto) "−" else "+", style = ActaType.Section)
+        }
+    }
     if (Acta.premium) {
         cl.reabill.monitor.ui.components.GlassCard(Modifier.padding(top = 16.dp).fillMaxWidth()) {
-            Text(title, style = ActaType.Section, modifier = Modifier.padding(bottom = 10.dp))
-            content()
+            cabecera()
+            if (abierto) Column(Modifier.padding(top = 10.dp)) { content() }
         }
         return
     }
     Column(Modifier.padding(top = 18.dp)) {
         Hairline(color = Acta.Ink)
-        Text(title, style = ActaType.Section, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
-        content()
+        cabecera()
+        if (abierto) content()
     }
 }

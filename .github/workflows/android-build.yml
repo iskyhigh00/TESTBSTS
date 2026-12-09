@@ -75,15 +75,20 @@ jobs:
             fase3-android-monitor/CashflowMonitor.apk
             fase3-android-monitor/version.txt
 
+      - name: exigir datos de publicación en main
+        if: ${{ github.ref == 'refs/heads/main' && (env.APK_PUBLISH_TOKEN == '' || env.APK_REPO == '') }}
+        run: |
+          echo "::error::Faltan APK_PUBLISH_TOKEN o APK_REPO: el APK no se publicaría y los teléfonos no se actualizarían."
+          exit 1
+
       - name: publish
-        if: ${{ github.ref == 'refs/heads/main' && env.APK_PUBLISH_TOKEN != '' && env.APK_REPO != '' }}
-        continue-on-error: true
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: ${{ env.APK_REPO }}
-          token: ${{ env.APK_PUBLISH_TOKEN }}
-          tag_name: monitor-apk
-          name: build
-          files: |
-            fase3-android-monitor/CashflowMonitor.apk
-            fase3-android-monitor/version.txt
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ env.APK_PUBLISH_TOKEN }}
+        run: |
+          # Solo la CLI oficial de GitHub (sin acciones de terceros). Primero el APK y después version.txt:
+          # así un teléfono nunca ve una versión nueva anunciada cuyo APK todavía no está subido.
+          gh release view monitor-apk --repo "$APK_REPO" > /dev/null 2>&1 \
+            || gh release create monitor-apk --repo "$APK_REPO" --title build --notes "APK de BILLMON. La app se actualiza sola desde aquí."
+          gh release upload monitor-apk CashflowMonitor.apk --repo "$APK_REPO" --clobber
+          gh release upload monitor-apk version.txt --repo "$APK_REPO" --clobber

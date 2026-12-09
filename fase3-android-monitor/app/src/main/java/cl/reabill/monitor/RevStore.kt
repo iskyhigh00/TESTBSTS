@@ -59,21 +59,30 @@ class RevStore(context: Context) {
     fun revisar(mda: String, d: RevDatos, ahora: Long = System.currentTimeMillis()): Boolean {
         val v = valor(mda) ?: return false
         val n = JSONObject(v.toString())
-        n.put("estado", "revisada").put("revisada", ahora).put("quien", d.quien.trim().take(40))
-        n.put("resultado", if (d.cambiado) "cambiado" else "mismo")
-        if (d.cambiado) n.put("tipo_cambio", if (d.usado) "usado" else "nuevo") else n.remove("tipo_cambio")
-        n.put("calibraste", d.calibraste).put("limpiaste", d.limpiaste).put("variant", d.variant).put("pieza", d.pieza)
-        n.put("firmware", d.firmware.trim().take(30))
-        if (d.modelo == "Cashflow" || d.modelo == "Advance") n.put("modelo", d.modelo) else n.remove("modelo")
+        val previa = v.optString("estado") == "revisada"
+        val cambiado = d.cambiado || (previa && v.optString("resultado") == "cambiado")
+        val quienNuevo = d.quien.trim()
+        val quienPrevio = if (previa) v.optString("quien").trim() else ""
+        n.put("estado", "revisada").put("revisada", ahora)
+        n.put("quien", (if (quienPrevio.isNotEmpty() && quienPrevio != quienNuevo) "$quienPrevio y $quienNuevo" else quienNuevo).take(40))
+        n.put("resultado", if (cambiado) "cambiado" else "mismo")
+        if (cambiado) n.put("tipo_cambio", if (d.cambiado) (if (d.usado) "usado" else "nuevo") else v.optString("tipo_cambio", "nuevo")) else n.remove("tipo_cambio")
+        n.put("calibraste", d.calibraste || (previa && v.optBoolean("calibraste"))).put("limpiaste", d.limpiaste || (previa && v.optBoolean("limpiaste")))
+        n.put("variant", d.variant || (previa && v.optBoolean("variant"))).put("pieza", d.pieza || (previa && v.optBoolean("pieza")))
+        n.put("firmware", d.firmware.trim().ifEmpty { if (previa) v.optString("firmware") else "" }.take(30))
+        if (d.modelo == "Cashflow" || d.modelo == "Advance") n.put("modelo", d.modelo)
+        else if (previa && v.optString("modelo").isNotEmpty()) n.put("modelo", v.optString("modelo")) else n.remove("modelo")
+        n.put("revisiones", if (previa) v.optInt("revisiones", 1) + 1 else 1)
         put(mda, n, maxOf(ahora, ts(mda) + 1))
         return true
     }
 
     fun cambio(mda: String, quien: String, usado: Boolean, firmware: String, modelo: String, serie: String, serieAnt: String, ahora: Long = System.currentTimeMillis()) {
         if (valor(mda) == null) put(mda, JSONObject().put("tipo", "revision").put("estado", "pendiente").put("mda", mda), ahora - 1)
+        val anteriorOriginal = valor(mda)?.takeIf { it.optString("estado") == "revisada" }?.optString("serie_ant").orEmpty()
         revisar(mda, RevDatos(quien, true, usado, false, false, false, false, firmware, modelo), ahora)
         val v = valor(mda) ?: return
-        v.put("serie", serie).put("serie_ant", serieAnt).put("origen", "billmon-cambio")
+        v.put("serie", serie).put("serie_ant", anteriorOriginal.ifEmpty { serieAnt }).put("origen", "billmon-cambio")
         put(mda, v, ts(mda))
     }
 

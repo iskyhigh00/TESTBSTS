@@ -49,14 +49,14 @@ object Updater {
 
     fun downloadAndInstall(context: Context, version: String, onProgress: (Int) -> Unit): Boolean {
         val asset = assetMap()[APK_NAME] ?: throw IOException("el release no tiene $APK_NAME")
-        val apk = File(context.cacheDir, "update-$version.apk")
+        val apk = File(carpeta(context), "update-$version.apk")
         if (apk.exists() && asset.size > 0 && apk.length() == asset.size) {
             onProgress(100)
             installApk(context, apk)
             return true
         }
 
-        val part = File(context.cacheDir, "update-$version.apk.part")
+        val part = File(carpeta(context), "update-$version.apk.part")
         val conn = openAsset(asset.id)
         try {
             val total = conn.contentLength
@@ -87,8 +87,10 @@ object Updater {
         return false
     }
 
+    private fun carpeta(context: Context) = File(context.cacheDir, "updates").apply { mkdirs() }
+
     fun cleanupDownloads(context: Context) {
-        val files = context.cacheDir.listFiles() ?: return
+        val files = (context.cacheDir.listFiles()?.toList().orEmpty() + carpeta(context).listFiles()?.toList().orEmpty())
         for (f in files) {
             val n = f.name
             if (n == "update.apk" || n.endsWith(".apk.part")) { f.delete(); continue }

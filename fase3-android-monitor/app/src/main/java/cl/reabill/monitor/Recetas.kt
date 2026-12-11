@@ -18,5 +18,10 @@ object Recetas {
         "Software de aplicación 286108530 (Boot 01.25.00), bill-set 403 e interfaz EBDS (la de fábrica de este Software). Solo el admin por ahora.",
         "286108530", "01.25.00", "523361403", "04.03.00", 2, emptySet()
     )
-    val TODAS = listOf(IGT, EGT)
+    val PEAKSLANT = Receta(
+        "peakslant", "IGT Peakslant",
+        "Software de aplicación 286110501 (Boot 01.25.00), bill-set 403 e interfaz Netplex (la de fábrica de este Software). Solo el admin por ahora.",
+        "286110501", "01.25.00", "523361403", "04.03.00", 1, emptySet()
+    )
+    val TODAS = listOf(IGT, EGT, PEAKSLANT)
 }

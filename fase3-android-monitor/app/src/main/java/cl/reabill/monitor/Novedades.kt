@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.3.5" to listOf(
+            "Nuevo botón «IGT Peakslant» (solo admin): deja el billetero con el Software 286110501, el bill-set 403 y la interfaz Netplex, verificando cada paso. Necesita el Software 501 en Archivos de firmware.",
+        ),
         "3.3.4" to listOf(
             "Con la captura de STS del Software 286108530 se corrigió la verificación del cambio de modo de encendido (y de interfaz) en equipos de 1024 bytes: el equipo recalcula los bytes 252-253 al guardar y antes la app lo tomaba como un error y deshacía el cambio.",
         ),

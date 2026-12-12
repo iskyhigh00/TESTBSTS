@@ -195,10 +195,6 @@ fun ActaButton(
         val t = android.os.SystemClock.elapsedRealtime()
         if (!antiRebote || t - ultimo[0] >= 700L) { ultimo[0] = t; actual() }
     }
-    if (Acta.premium) {
-        GradientButton(text, click, modifier, filled = filled, enabled = enabled, danger = danger, height = height, textSize = textSize)
-        return
-    }
     val edge = if (danger) Acta.Error else Acta.Ink
     Box(
         modifier.heightIn(min = maxOf(height, 48.dp)).alpha(if (enabled) 1f else 0.4f)
@@ -223,12 +219,12 @@ fun ActaChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
     val shape = RoundedCornerShape(20.dp)
 
     val fondoSel by androidx.compose.animation.animateColorAsState(
-        if (Acta.premium) (if (selected) Acta.Primary else Acta.Glass) else (if (selected) Acta.Ink else Acta.Paper), label = "fondoChip"
+        (if (selected) Acta.Ink else Acta.Paper), label = "fondoChip"
     )
     val textoSel by androidx.compose.animation.animateColorAsState(
-        if (Acta.premium) (if (selected) Color.White else Acta.Ink) else (if (selected) Acta.Paper else Acta.Ink), label = "textoChip"
+        (if (selected) Acta.Paper else Acta.Ink), label = "textoChip"
     )
-    val borde = if (Acta.premium) (if (selected) Acta.Primary else Acta.GlassBorder) else (if (selected) Acta.Ink else Acta.Ink2)
+    val borde = (if (selected) Acta.Ink else Acta.Ink2)
     Box(
         modifier.heightIn(min = 48.dp).clip(shape)
             .background(fondoSel)

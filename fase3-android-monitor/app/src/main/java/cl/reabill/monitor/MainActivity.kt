@@ -48,14 +48,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        cl.reabill.monitor.ui.theme.Tema.cargar(this)
         setContent {
 
             val oscuro = isSystemInDarkTheme()
             Acta.dark = oscuro
             cl.reabill.monitor.ui.theme.ActaMaterial {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    cl.reabill.monitor.ui.theme.PremiumBackground { ActaApp(vm) }
+                    ActaApp(vm)
                 }
             }
         }

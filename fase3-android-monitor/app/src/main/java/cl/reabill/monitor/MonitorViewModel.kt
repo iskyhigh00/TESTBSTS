@@ -491,7 +491,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun publicarConfig(oficial: Boolean = false) {
         if (!nube.esAdmin || !sesionOperativa()) return
-        val v = org.json.JSONObject().put("etq", etiquetas.compartida()).put("tema", if (cl.reabill.monitor.ui.theme.Acta.premium) "premium" else "clasico")
+        val v = org.json.JSONObject().put("etq", etiquetas.compartida())
         if (oficial) { cfgStore.put(v, maxOf(System.currentTimeMillis(), cfgStore.ts() + 1)); cfgStore.marcarSembrado(); sincronizarPronto() }
         else if (cfgStore.actualizarSiCambio(v)) sincronizarPronto()
     }
@@ -500,8 +500,6 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         if (nube.esAdmin && !cfgStore.sembrado()) return
         val v = cfgStore.valor() ?: return
         v.optJSONObject("etq")?.let { etiquetas.aplicarCompartida(it) }
-        val premium = v.optString("tema") == "premium"
-        if (v.has("tema") && premium != cl.reabill.monitor.ui.theme.Acta.premium) cl.reabill.monitor.ui.theme.Tema.guardar(getApplication(), premium)
     }
 
     private fun prepararRegistro() {
@@ -654,20 +652,6 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
                 preferenciasAbiertas = true
             }
             listo(err?.let { if (it.startsWith("Sin conexión")) "Clave incorrecta (o sin internet para comprobar una clave nueva)." else "Clave incorrecta." })
-        }
-    }
-
-    fun cambiarTema(premium: Boolean, clave: String, listo: (String?) -> Unit) {
-        if (!exigirAdmin()) { listo("Solo el administrador puede cambiar el tema."); return }
-        if (nube.email.isEmpty()) { listo("Conecta la cuenta compartida para poder cambiar el tema."); return }
-        desbloquearPreferencias(clave) { err ->
-            if (err == null) {
-                if (!exigirAdmin()) { listo("La sesión de administrador cambió."); return@desbloquearPreferencias }
-                cl.reabill.monitor.ui.theme.Tema.guardar(getApplication(), premium)
-                addLog("Tema ${if (premium) "Premium" else "clásico"} activado.")
-                publicarConfig()
-            }
-            listo(err)
         }
     }
 

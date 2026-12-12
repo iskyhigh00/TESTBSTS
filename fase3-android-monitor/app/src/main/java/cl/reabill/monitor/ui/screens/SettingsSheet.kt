@@ -337,13 +337,6 @@ internal fun PrefGroup(title: String, plegable: Boolean = false, content: @Compo
             if (plegable) Text(if (abierto) "−" else "+", style = ActaType.Section)
         }
     }
-    if (Acta.premium) {
-        cl.reabill.monitor.ui.components.GlassCard(Modifier.padding(top = 16.dp).fillMaxWidth()) {
-            cabecera()
-            if (abierto) Column(Modifier.padding(top = 10.dp)) { content() }
-        }
-        return
-    }
     Column(Modifier.padding(top = 18.dp)) {
         Hairline(color = Acta.Ink)
         cabecera()

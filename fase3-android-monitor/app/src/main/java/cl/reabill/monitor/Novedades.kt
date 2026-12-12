@@ -2,6 +2,9 @@ package cl.reabill.monitor
 
 object Novedades {
     val NOTAS: Map<String, List<String>> = linkedMapOf(
+        "3.3.6" to listOf(
+            "Colores nuevos (azul, verde azulado, fondo cálido) y resultado AR más grande.",
+        ),
         "3.3.5" to listOf(
             "Nuevo botón «IGT Peakslant» (solo admin): deja el billetero con el Software 286110501, el bill-set 403 y la interfaz Netplex, verificando cada paso. Necesita el Software 501 en Archivos de firmware.",
         ),

@@ -178,7 +178,9 @@ internal fun Hero(
         else -> "Contabilidad sin leer."
     }
     val colorAs = Acta.Sistema
-    val tamHeroe = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 30.sp else 36.sp
+    val grande = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+    val tamHeroe = if (grande) 34.sp else 40.sp
+    val tamAr = if (grande) 42.sp else 52.sp
     Column(Modifier.padding(horizontal = Gutter).padding(top = 10.dp, bottom = 14.dp)) {
         if (connected) {
             if (mda != null) {
@@ -202,7 +204,7 @@ internal fun Hero(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1.2f)) {
                 Row {
                     Text("AR", style = ActaType.Label.copy(fontWeight = FontWeight.Bold, color = Acta.Ink), modifier = Modifier.alignByBaseline())
                     Text("  billetero", style = ActaType.Label, modifier = Modifier.alignByBaseline())
@@ -210,9 +212,9 @@ internal fun Hero(
                 Text(
                     ar, maxLines = 1, softWrap = false,
                     style = ActaType.Title.copy(
-                        fontSize = tamHeroe,
+                        fontSize = tamAr,
                         color = when {
-                            acc != null -> Acta.Ink
+                            acc != null -> Acta.Accent
                             fault -> Acta.Error
                             else -> Acta.Ink2
                         }

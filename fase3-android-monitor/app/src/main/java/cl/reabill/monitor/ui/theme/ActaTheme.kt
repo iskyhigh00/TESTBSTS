@@ -35,37 +35,37 @@ object Acta {
 
     val Paper: Color get() = when {
         premium -> if (dark) PremiumColors.BackgroundDark else PremiumColors.BackgroundLight
-        dark -> Color(0xFF0D1117); else -> Color(0xFFFFFFFF)
+        dark -> Color(0xFF0B0D12); else -> Color(0xFFFAF7F2)
     }
     val Ink: Color get() = when {
         premium -> if (dark) PremiumColors.InkDark else PremiumColors.InkLight
-        dark -> Color(0xFFE8ECEF); else -> Color(0xFF0D1117)
+        dark -> Color(0xFFF2F0EA); else -> Color(0xFF14110F)
     }
     val Ink2: Color get() = when {
         premium -> if (dark) PremiumColors.Ink2Dark else PremiumColors.Ink2Light
-        dark -> Color(0xFF9AA3AD); else -> Color(0xFF5F6872)
+        dark -> Color(0xFFA6A196); else -> Color(0xFF5A524A)
     }
     val Hairline: Color get() = when {
         premium -> if (dark) PremiumColors.OutlineDark else PremiumColors.OutlineLight
-        dark -> Color(0xFF2B323B); else -> Color(0xFFDDE1E5)
+        dark -> Color(0xFF2A2D36); else -> Color(0xFFE0D8CC)
     }
 
     val Raised: Color get() = when {
         premium -> if (dark) PremiumColors.SurfaceVariantDark else PremiumColors.SurfaceLight
-        dark -> Color(0xFF161B22); else -> Color(0xFFFFFFFF)
+        dark -> Color(0xFF15181F); else -> Color(0xFFFFFFFF)
     }
 
     val Sistema: Color get() = when {
         premium -> if (dark) PremiumColors.Tertiary else PremiumColors.TertiaryLight
-        dark -> Color(0xFFFFB74D); else -> Color(0xFFB35400)
+        dark -> Color(0xFF3DDBC0); else -> Color(0xFF0B7A6B)
     }
     val Accent: Color get() = when {
         premium -> if (dark) PremiumColors.Secondary else PremiumColors.SecondaryLight
-        dark -> Color(0xFF4DB6AC); else -> Color(0xFF00695C)
+        dark -> Color(0xFF7C9CFF); else -> Color(0xFF1F3FD6)
     }
     val Error: Color get() = when {
         premium -> if (dark) PremiumColors.ErrorDark else PremiumColors.ErrorLight
-        dark -> Color(0xFFF28B82); else -> Color(0xFFB3261E)
+        dark -> Color(0xFFFF8A80); else -> Color(0xFFC62828)
     }
 
     val Primary: Color get() = PremiumColors.Primary
